@@ -235,9 +235,29 @@
           return out;
         }
 
+        async function ensureSeededRooms() {
+          const snap = await getDocs(collection(db, "rooms"));
+          if (!snap.empty) return;
+          const defaults = [
+            { id: "room-study", name: "Study Hall", code: "STUDY1", icon: "book", color: "#172554", members: ["Alex", "Sam"] },
+            { id: "room-game", name: "Arcade Lounge", code: "GAME24", icon: "gamepad", color: "#312e81", members: ["Riley"] }
+          ];
+          for (const r of defaults) {
+            await setDoc(doc(db, "rooms", r.id), {
+              name: r.name,
+              code: r.code,
+              icon: r.icon,
+              color: r.color,
+              members: r.members,
+              createdAt: serverTimestamp()
+            }, { merge: true });
+          }
+        }
+
         window.SQUADCHAT_CLOUD = {
           enabled: true,
           async listRoomsAdmin() {
+            await ensureSeededRooms();
             const snap = await getDocs(collection(db, "rooms"));
             return snap.docs.map(d => ({ id: d.id, members: [], ...d.data() }));
           },
@@ -267,6 +287,7 @@
           },
           async joinRoomByCode(code, username) {
             const cleanCode = String(code || "").trim().toUpperCase();
+            await ensureSeededRooms();
             const q = query(collection(db, "rooms"), where("code", "==", cleanCode));
             const snap = await getDocs(q);
             if (snap.empty) {
@@ -323,6 +344,13 @@
           pill.textContent = "Live Free Firestore";
           pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
         }
+        ensureSeededRooms().catch((err) => {
+          console.error("Firestore seed error:", err);
+          if (pill) {
+            pill.textContent = "Firestore Rules Blocked";
+            pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-300";
+          }
+        });
         if (typeof window.onFirebaseReady === "function") window.onFirebaseReady();
       } catch (err) {
         console.error("Firestore init failed:", err);
@@ -633,75 +661,14 @@
           return;
         } catch (err) {
           if (err?.code === "not-found") {
-            showToast("Invalid room code.", "error");
+            showToast("Invalid room code (if it was just used, its code rotated).", "error");
             return;
           }
-          if (!["unavailable", "internal"].includes(err?.code)) {
-            showToast(err?.message || "Could not join room.", "error");
+          if (err?.code === "permission-denied") {
+            showToast("Firestore blocked access: publish allow read, write: if true; in Rules.", "error");
             return;
           }
-        }
-      }
-
-      // Local demo fallback
-      const rooms = getLocalRooms();
-      const found = rooms.find(r => String(r.code || "").toUpperCase() === code);
-      if (!found) {
-        showToast("Invalid room code (try STUDY1 or GAME24).", "error");
-        return;
-      }
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let nextCode = "";
-      for (let i = 0; i < 6; i++) nextCode += chars[Math.floor(Math.random() * chars.length)];
-      found.code = nextCode;
-      found.members = Array.from(new Set([...(found.members || []), state.username]));
-      saveLocalRooms(rooms);
-      document.getElementById("room-code-input").value = "";
-      showToast(`Joined ${found.name} (local demo mode).`, "info");
-      await openRoom(found.id);
-    }
-
-    async function handleSendMessage(e) {
-      e.preventDefault();
-      if (!state.activeRoom) return;
-      if (!state.username) {
-        showToast("Set a username before sending messages.", "error");
-        return;
-      }
-
-      const input = document.getElementById("message-input");
-      const text = input.value.trim();
-      if (!text) return;
-
-      const now = Date.now();
-      if (now - state.lastSentAt < 900) {
-        showToast("Slow down a bit.", "error");
-        return;
-      }
-      if (text === state.lastSentText && now - state.lastSentAt < 8000) {
-        showToast("Duplicate message blocked.", "error");
-        return;
-      }
-      if (containsProfanity(text)) {
-        showToast("SPAM DETECTED: MSG BLOCKED", "error");
-        return;
-      }
-      const flaggedName = containsNonMemberName(text, state.activeRoom.members || []);
-      if (flaggedName) {
-        showToast(`Blocked: "${flaggedName}" is not in this room's member list.`, "error");
-        return;
-      }
-
-      const cloud = window.SQUADCHAT_CLOUD;
-      if (cloud?.enabled) {
-        try {
-          await cloud.sendMessage(state.activeRoom.id, state.username, text);
-          input.value = "";
-          state.lastSentAt = now;
-          state.lastSentText = text;
-          return;
-        } catch (err) {
-          showToast(err?.message || "Failed to send message.", "error");
+          showToast(err?.message || "Could not join room.", "error");
           return;
         }
       }
