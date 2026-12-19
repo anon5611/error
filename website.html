@@ -31,6 +31,12 @@
     body.stealth-locked > :not(#stealth-gate) {
       display: none !important;
     }
+    body.article-mode > :not(#article-overlay) {
+      display: none !important;
+    }
+    #article-overlay {
+      background: #ffffff;
+    }
     #stealth-gate {
       background-color: #f1f1f1;
       margin: 0;
@@ -105,6 +111,38 @@
       <div class="gh-suggestions">
         <a href="https://githubstatus.com">GitHub Status</a> —
         <a href="https://twitter.com/githubstatus">@githubstatus</a>
+      </div>
+    </div>
+  </div>
+  <!-- Article Stealth Overlay (press "=" to toggle) -->
+  <div id="article-overlay" class="hidden fixed inset-0 z-[110] bg-white text-slate-900" aria-hidden="true">
+    <iframe id="article-frame" class="w-full h-full border-0" referrerpolicy="no-referrer"></iframe>
+    <div id="article-fallback" class="hidden h-full w-full flex flex-col items-center justify-center p-6 text-center bg-neutral-100">
+      <div class="max-w-md w-full bg-white border border-neutral-300 rounded-xl p-6 space-y-4 shadow-sm">
+        <div class="text-xs font-bold uppercase tracking-wider text-blue-700">Desmos Graphing Calculator</div>
+        <h2 class="text-lg font-bold text-neutral-900">Live embed blocked by Desmos</h2>
+        <p class="text-sm text-neutral-600">
+          Desmos headers prevent loading this URL inside an embedded <code class="px-1 py-0.5 bg-neutral-100 rounded">iframe</code>.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <a
+            id="article-external-link"
+            href="https://www.desmos.com/calculator"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2 rounded-lg text-xs font-semibold bg-neutral-900 text-white hover:bg-neutral-800"
+          >
+            Open Desmos Graphing Calculator
+          </a>
+          <button
+            id="article-retry-btn"
+            type="button"
+            class="px-4 py-2 rounded-lg text-xs font-semibold bg-neutral-200 text-neutral-800 hover:bg-neutral-300"
+          >
+            Retry iframe
+          </button>
+        </div>
+        <p class="text-[11px] text-neutral-500">Press <kbd class="px-1.5 py-0.5 bg-neutral-100 border rounded">=</kbd> again to return.</p>
       </div>
     </div>
   </div>
@@ -688,6 +726,10 @@
         new RegExp(`\\b([A-Za-z][A-Za-z0-9._-]{1,23})\\s+(?:${commonVerbs})\\s+(?:a|an|the|my|your|his|her|their|our|this|that|some|new|old|nice|fast|big|red|blue|black|white)\\b`, "gi")
       ];
 
+      function cleanToken(tok) {
+        return String(tok || "").replace(/[^A-Za-z0-9._-]/g, "").toLowerCase();
+      }
+
       for (const re of patterns) {
         let match;
         while ((match = re.exec(raw)) !== null) {
@@ -1041,12 +1083,96 @@
     });
 
     // Stealth gate ("open") + Admin reveal ("admin")
+    const CNN_ARTICLE_URL = "https://www.desmos.com/calculator?embed";
+    let articleLoadTimer = null;
+
+    function showArticleFallback() {
+      const frame = document.getElementById("article-frame");
+      const fallback = document.getElementById("article-fallback");
+      if (frame) {
+        // Clear src so the browser's sad-paper error page doesn't linger behind/under the overlay
+        frame.removeAttribute("src");
+        frame.classList.add("hidden");
+      }
+      if (fallback) fallback.classList.remove("hidden");
+    }
+
+    function loadArticleIframe() {
+      const frame = document.getElementById("article-frame");
+      const fallback = document.getElementById("article-fallback");
+      if (!frame) return;
+
+      if (fallback) fallback.classList.add("hidden");
+      frame.classList.remove("hidden");
+
+      if (articleLoadTimer) clearTimeout(articleLoadTimer);
+
+      let settled = false;
+      const settleFallback = () => {
+        if (settled) return;
+        settled = true;
+        showArticleFallback();
+      };
+
+      // Defer the probe to the next frame so opening the overlay never blocks or freezes UI paint
+      articleLoadTimer = requestAnimationFrame(() => {
+        articleLoadTimer = setTimeout(settleFallback, 25000);
+      });
+
+      frame.onload = () => {
+        if (articleLoadTimer) clearTimeout(articleLoadTimer);
+        settled = true;
+      };
+      frame.onerror = () => {
+        if (articleLoadTimer) clearTimeout(articleLoadTimer);
+        settleFallback();
+      };
+      frame.setAttribute("src", CNN_ARTICLE_URL);
+    }
+
+    on("article-retry-btn", "click", () => {
+      loadArticleIframe();
+    });
+
+    function toggleArticleOverlay() {
+      const overlay = document.getElementById("article-overlay");
+      const frame = document.getElementById("article-frame");
+      if (!overlay || !frame) return;
+
+      const nextActive = overlay.classList.contains("hidden");
+      if (nextActive) {
+        overlay.classList.remove("hidden");
+        overlay.setAttribute("aria-hidden", "false");
+        document.body.classList.add("article-mode");
+        if (!frame.getAttribute("src") && document.getElementById("article-fallback")?.classList.contains("hidden")) {
+          // Kick off iframe loading after first paint so the overlay opens instantaneously
+          requestAnimationFrame(() => loadArticleIframe());
+        }
+      } else {
+        if (articleLoadTimer) {
+          clearTimeout(articleLoadTimer);
+          cancelAnimationFrame(articleLoadTimer);
+          articleLoadTimer = null;
+        }
+        overlay.classList.add("hidden");
+        overlay.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("article-mode");
+      }
+    }
+
     let keyBuffer = "";
     document.addEventListener("keydown", (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target;
       const inInput = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if (inInput) return;
+
+      if (e.key === "=") {
+        e.preventDefault();
+        toggleArticleOverlay();
+        return;
+      }
+
       if (e.key && e.key.length === 1) {
         keyBuffer = (keyBuffer + e.key.toLowerCase()).slice(-8);
         if (keyBuffer.endsWith("open")) {
