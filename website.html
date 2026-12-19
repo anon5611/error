@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SquadChat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lightweight browser NLP library for real-time Person/Name entity detection -->
+  <script src="https://unpkg.com/compromise@14.14.0/builds/compromise.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-toast { animation: fadeSlideUp 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- ==================== VIEW 1: LANDING PAGE ==================== -->
+  <div id="landing-view" class="min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="w-full max-w-5xl mx-auto px-5 py-6 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <path d="M8 10h.01M12 10h.01M16 10h.01" />
+          </svg>
+        </div>
+        <span class="text-xl font-extrabold tracking-tight text-white">Squad<span class="text-indigo-400">Chat</span></span>
+      </div>
+
+      <button
+        id="landing-user-badge"
+        type="button"
+        onclick="openUsernameModal(null, true)"
+        class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 hover:border-slate-700 transition text-sm"
+      >
+        <span id="landing-user-avatar" class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold text-white"></span>
+        <span id="landing-user-name" class="font-medium text-slate-200 max-w-[120px] truncate"></span>
+        <span class="text-xs text-indigo-400 font-medium">Edit</span>
+      </button>
+    </header>
+
+    <!-- Main Hero Content -->
+    <main class="flex-1 flex flex-col items-center px-5 pt-8 pb-16">
+      <div class="w-full max-w-xl text-center mb-8">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-medium mb-4">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="landing-next-clear">Next auto-clear calculating...</span>
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
+          Jump in with your <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-violet-400">squad</span>
+        </h1>
+        <p class="text-slate-400 text-base sm:text-lg leading-relaxed">
+          Clean, fast group chats built for your crew. Enter a room code to jump in—messages clear every period (7:40 AM – 2:25 PM ET, every 45 min).
+        </p>
+      </div>
+
+      <!-- Room Code & Username Input Card -->
+      <div class="w-full max-w-xl bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl shadow-black/40 mb-14">
+        <form id="join-form" onsubmit="handleJoinSubmit(event)" class="flex flex-col gap-3">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative sm:w-44 shrink-0">
+              <label for="landing-username-input" class="sr-only">Username</label>
+              <input
+                id="landing-username-input"
+                type="text"
+                maxlength="24"
+                autocomplete="off"
+                placeholder="Your username..."
+                class="w-full h-12 px-4 rounded-xl bg-slate-950 border border-slate-700/80 text-white placeholder-slate-500 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+              />
+            </div>
+            <div class="relative flex-1">
+              <label for="room-code-input" class="sr-only">Room Code</label>
+              <input
+                id="room-code-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Enter room code..."
+                class="w-full h-12 px-4 rounded-xl bg-slate-950 border border-slate-700/80 text-white placeholder-slate-500 text-base font-medium tracking-wide focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+              />
+            </div>
+            <button
+              type="submit"
+              class="h-12 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-semibold text-base shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2 shrink-0"
+            >
+              <span>Join Chat</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </form>
+        <!-- Inline Error Message -->
+        <div id="join-error" class="hidden mt-3 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-sm flex items-center gap-2">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span id="join-error-text">Invalid room code.</span>
+        </div>
+      </div>
+
+      <!-- Your Chats Section -->
+      <section class="w-full max-w-2xl">
+        <div class="flex items-center justify-between mb-4 px-1">
+          <h2 class="text-lg font-bold text-white tracking-tight">Your Chats</h2>
+          <span id="your-chats-count" class="text-xs font-medium text-slate-400"></span>
+        </div>
+
+        <div id="your-chats-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <div id="your-chats-empty" class="bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl p-8 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-800/80 mx-auto flex items-center justify-center text-slate-500 mb-3">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+          </div>
+          <p class="text-slate-300 font-medium text-sm">No chats joined yet</p>
+          <p class="text-slate-500 text-xs mt-1">Enter a valid room code above to save a chat here.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== VIEW 2: CHAT INTERFACE ==================== -->
+  <div id="chat-view" class="hidden h-screen flex flex-col overflow-hidden">
+    <!-- Chat Top Header -->
+    <header id="chat-header" class="h-16 px-4 flex items-center justify-between border-b border-white/10 shrink-0 backdrop-blur-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="chat-room-icon" class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white shadow-inner"></div>
+        <div class="min-w-0">
+          <h2 id="chat-room-name" class="font-bold text-white text-base truncate leading-tight">Room</h2>
+          <p class="text-[11px] text-slate-300/80 flex items-center gap-1.5 leading-tight mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="chat-next-clear" title="Auto-clears at 7:40 AM, 8:25 AM, 9:10 AM, 9:55 AM, 10:40 AM, 11:25 AM, 12:10 PM, 12:55 PM, 1:40 PM, 2:25 PM ET">Clears soon</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onclick="backToHomeKeepRoom()"
+          class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition flex items-center gap-1.5"
+          title="Go back to Your Chats and keep this room saved"
+        >
+          <span>Back</span>
+        </button>
+        <button
+          type="button"
+          onclick="exitChatRoom()"
+          class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 text-rose-100 text-xs font-semibold transition flex items-center gap-1.5"
+          title="Leave this group chat permanently and remove yourself from members"
+        >
+          <span>Leave GC</span>
+        </button>
+        <button
+          id="toggle-members-btn"
+          type="button"
+          onclick="toggleMembersSidebar()"
+          class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5 text-xs font-medium"
+          title="Toggle Member List"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span id="chat-member-count" class="hidden sm:inline">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Chat Body -->
+    <div class="flex-1 flex min-h-0 overflow-hidden relative">
+      <!-- Messages Area -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <div id="messages-container" class="flex-1 overflow-y-auto custom-scroll px-4 py-4 space-y-4"></div>
+
+        <!-- Inline Moderation Warning Banner -->
+        <div id="moderation-warning" class="hidden mx-4 mb-2 px-3.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs font-medium flex items-center justify-between gap-2">
+          <span>Message blocked: please keep chats respectful and avoid spam or inappropriate words.</span>
+          <button type="button" onclick="document.getElementById('moderation-warning').classList.add('hidden')" class="text-rose-300 hover:text-white">&times;</button>
+        </div>
+
+        <!-- Emoji Picker Popover -->
+        <div id="emoji-picker" class="hidden mx-4 mb-2 p-2.5 rounded-2xl bg-slate-900 border border-slate-700/80 shadow-2xl flex flex-wrap gap-1.5 max-w-sm"></div>
+
+        <!-- Composer -->
+        <form onsubmit="handleSendMessage(event)" class="p-3 sm:p-4 border-t border-white/10 bg-black/20 shrink-0">
+          <div class="flex items-center gap-2 bg-slate-950/80 border border-white/15 rounded-2xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500/70 transition">
+            <button
+              type="button"
+              onclick="toggleEmojiPicker()"
+              class="p-2 rounded-xl text-slate-400 hover:text-amber-300 hover:bg-white/5 transition shrink-0"
+              title="Emoji"
+            >
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            </button>
+            <input
+              id="chat-message-input"
+              type="text"
+              maxlength="500"
+              autocomplete="off"
+              placeholder="Message room..."
+              class="flex-1 bg-transparent text-white placeholder-slate-400 text-sm sm:text-base py-2 focus:outline-none min-w-0"
+            />
+            <button
+              id="chat-send-btn"
+              type="submit"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold transition shrink-0"
+            >
+              Send
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Member List Sidebar -->
+      <aside id="members-sidebar" class="hidden md:flex w-60 flex-col border-l border-white/10 bg-black/25 shrink-0">
+        <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Members</span>
+          <button type="button" onclick="toggleMembersSidebar()" class="md:hidden text-slate-400 hover:text-white">&times;</button>
+        </div>
+        <div id="members-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-1.5"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 3: ADMIN DASHBOARD ==================== -->
+  <div id="admin-view" class="hidden min-h-screen bg-slate-950 flex flex-col">
+    <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-20">
+      <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold">SC</div>
+          <div>
+            <h1 class="font-bold text-white leading-tight">Admin Dashboard</h1>
+            <p class="text-[11px] text-slate-400 leading-tight">Manage rooms, codes &amp; members</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="openRoomEditor(null)"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition"
+          >
+            + Create Room
+          </button>
+          <button
+            type="button"
+            onclick="showView('landing')"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition"
+          >
+            Exit Admin
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-5 py-6 space-y-6">
+      <!-- Top Stats & Schedule -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Rooms</p>
+          <p id="admin-stat-rooms" class="text-3xl font-extrabold text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Members</p>
+          <p id="admin-stat-members" class="text-3xl font-extrabold text-white mt-1">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Next Auto-Clear (ET)</p>
+          <p id="admin-next-clear" class="text-lg font-bold text-indigo-300 mt-1">--</p>
+        </div>
+      </div>
+
+      <!-- Auto-Clear Schedule Pills -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-white">Auto-Clear Schedule (ET, every 45 min)</h2>
+          <span class="text-[11px] text-slate-400">Rooms &amp; members stay saved</span>
+        </div>
+        <div id="admin-schedule-pills" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Rooms List -->
+      <div>
+        <h2 class="text-base font-bold text-white mb-3">All Rooms</h2>
+        <div id="admin-rooms-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: USERNAME ==================== -->
+  <div id="username-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-white mb-1">Choose your username</h3>
+      <p class="text-xs text-slate-400 mb-4">This name will appear beside your messages.</p>
+      <form onsubmit="handleUsernameSubmit(event)" class="space-y-4">
+        <input
+          id="username-input"
+          type="text"
+          maxlength="24"
+          required
+          placeholder="e.g. Alex"
+          class="w-full h-11 px-4 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeUsernameModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ROOM EDITOR (ADMIN) ==================== -->
+  <div id="room-editor-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="room-editor-title" class="text-lg font-bold text-white">Create Group Chat</h3>
+        <button type="button" onclick="closeRoomEditor()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleSaveRoom(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Room Name</label>
+          <input id="editor-room-name" type="text" required maxlength="32" placeholder="e.g. Study Squad" class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Room Code</label>
+          <div class="flex gap-2">
+            <input id="editor-room-code" type="text" readonly class="flex-1 h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-indigo-300 font-mono font-bold tracking-widest" />
+            <button type="button" onclick="copyText(document.getElementById('editor-room-code').value, 'Room code copied!')" class="px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Copy</button>
+            <button type="button" onclick="regenerateEditorCode()" class="px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-semibold">Regenerate</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Room Icon</label>
+          <div id="editor-icon-grid" class="grid grid-cols-5 gap-2"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Background Color</label>
+          <div id="editor-color-grid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeRoomEditor()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Save Room</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & EDITABLE PROFANITY TABLE
+    // =========================================================================
+    const STORAGE_KEY = 'squadchat_state_v2';
+    const MESSAGE_COOLDOWN_MS = 1000;
+
+    // Add or remove lowercase words/phrases below:
+    const PROFANITY_TABLE = [
+      'badword',
+      'curse',
+      'swear',
+      'hate',
+      'threat',
+      'stupid',
+      'idiot',
+      'fuck',
+      'shit',
+      'bitch',
+      'asshole',
+      'dick',
+      'pussy',
+      'slut',
+      'whore',
+      'nigger',
+      'faggot',
+      'kys',
+      'kill yourself'
+    ];
+
+    // Broad international name list (English, Spanish, French, German, Italian, Arabic, South Asian, East Asian, African, Slavic, etc.)
+    // Add or remove names here anytime.
+    const GLOBAL_HUMAN_NAMES = new Set([
+      // English / Western
+      'aaron','abigail','adam','adrian','aiden','alex','alexander','alexandra','alice','alicia','allison','amanda','amber','amy','andrea','andrew','angela','anna','anthony','aria','ashley','audrey','austin','ava',
+      'bailey','barbara','benjamin','bethany','blake','brandon','brian','brianna','brittany','brooke','brooklyn','bryan',
+      'caleb','cameron','carlos','caroline','carter','charles','charlotte','chloe','chris','christian','christina','christopher','claire','cody','colin','connor','courtney','crystal',
+      'daniel','danielle','david','delilah','derek','destiny','devon','diana','dominic','dylan',
+      'edward','eleanor','elena','elijah','elizabeth','ella','ellie','emily','emma','eric','erica','ethan','eva','evan','evelyn',
+      'faith','felix','gabriel','gabriella','garrett','gavin','george','gianna','grace','grayson','gregory',
+      'hailey','hannah','harper','hazel','heather','henry','holly','hunter',
+      'ian','isaac','isabella','isaiah','ivy',
+      'jack','jackson','jacob','jade','jake','james','jamie','jane','jared','jasmine','jason','jayden','jeffrey','jennifer','jeremy','jessica','john','jonathan','jordan','jose','joseph','joshua','julia','julian','justin',
+      'katelyn','katherine','katie','kayla','keith','kelly','kennedy','kevin','kimberly','kyle','kylie',
+      'laura','lauren','layla','leah','leo','liam','lillian','lily','linda','logan','lucas','lucy','luke',
+      'mackenzie','madeline','madison','maria','mariah','mark','mason','matthew','maya','megan','melanie','melissa','mia','michael','michelle','miguel','miles','morgan',
+      'natalie','nathan','nathaniel','nicholas','nicole','noah','nora',
+      'oliver','olivia','owen',
+      'paige','patrick','paul','penelope','peter','peyton','philip',
+      'rachel','rebecca','richard','riley','robert','ryan',
+      'samantha','samuel','sara','sarah','savannah','scarlett','scott','sean','sebastian','serena','seth','shannon','sienna','skylar','sofia','sophia','spencer','stephanie','steven','summer','sydney',
+      'taylor','thomas','tiffany','timothy','travis','trevor','tristan','tyler',
+      'valeria','vanessa','victoria','vincent','violet','wyatt','xavier','zachary','zoe',
+      // Spanish / Portuguese / Latin America
+      'alejandro','alberto','alfonso','alvaro','ana','andres','angel','antonio','beatriz','camila','carla','carmen','catalina','cesar','clara','cristian','diego','eduardo','emilio','enrique','esteban','fernando','francisco','gonzalo','guillermo','gustavo','hector','hugo','ignacio','ines','isabel','ivan','javier','jesus','joaquin','jorge','juan','juliana','karla','laia','leonardo','leticia','lorenzo','lucia','luis','manuel','marcela','marco','marcos','margarita','mariana','mario','martin','mateo','mauricio','mercedes','monica','natalia','nicolas','olga','omar','oscar','pablo','paola','patricia','pedro','rafael','ramon','raul','ricardo','roberto','rodrigo','rosa','ruben','salvador','santiago','sergio','silvia','susana','teresa','valentina','victor','xiomara','yessica',
+      // French / German / Italian / Dutch / Nordic
+      'adrien','antoine','arnaud','astrid','axel','baptiste','bastien','bjorn','brigitte','bruno','camille','cedric','celine','chiara','christophe','claire','clemens','clara','corinne','dario','dieter','emilie','enrico','fabien','federico','florian','francesco','franz','frederic','freya','gabriele','giacomo','giovanni','giulia','greta','gunnar','hans','heidi','helene','henrik','ingrid','isabelle','jacques','jan','jean','johan','jonas','jules','julien','karl','katja','klaas','klaus','lars','laurent','leonie','lorenz','lotto','louise','luca','lukas','magnus','manon','marc','marcel','margot','marie','matteo','maxime','maximilian','nico','niels','niklas','noemi','olaf','otavio','paolo','philippe','pierre','pietro','romain','sabine','sandra','saskia','simone','stefan','sven','theo','thomas','tobias','uwe','valentin','verena','willem','wolfgang',
+      // Arabic / Middle Eastern / North African
+      'abbas','abdullah','adel','ahmad','ahmed','aisha','ali','amal','amina','amir','amira','anas','anwar','ayman','aziz','bilal','dalia','dina','fadi','farah','farid','fatima','faisal','habib','hadi','hakim','hamza','hana','hanan','hassan','hisham','hussein','ibrahim','imad','imran','ismail','jamal','karim','khalid','khaled','laila','lama','layla','lubna','mahmoud','majid','malik','manal','mariam','marwan','maryam','mina','mohamed','mohammed','mona','mostafa','muhammad','mustafa','nabil','nadia','nader','najib','nasser','nawal','noor','nour','omar','osama','qasim','rania','rashid','reem','riad','saeed','salah','salim','salma','sami','samir','samira','sana','shakir','sherif','suha','suleiman','tamer','tarek','tariq','walid','wafa','yasser','yasmin','youssef','yusuf','zahra','zaid','zain','zainab','zakaria','ziad',
+      // South Asian (India, Pakistan, Bangladesh, Sri Lanka, Nepal)
+      'aaditya','aakash','aarti','abhay','abhishek','aditi','aditya','ajay','akash','akhil','akshay','amit','amrita','anand','ananya','anil','anjali','ankit','anurag','arjun','arun','aryan','asha','ashish','ashok','ayush','bhavana','deepak','deepika','dev','dhruv','divya','gaurav','geeta','gopal','harish','harsh','hema','ishaan','ishita','jay','kajal','karan','kartik','kavita','kiran','komal','krishna','kunal','lakshmi','mahesh','manish','meera','megha','mohan','mohit','mukesh','nandini','naveen','neha','nikhil','nisha','nitin','pankaj','parvati','pooja','prakash','pranav','prashant','pratik','priya','priyanka','rahul','raj','rajesh','rakesh','ramesh','rani','rashmi','ravi','rekha','rishabh','ritesh','ritu','rohan','rohit','rupa','sachin','sahil','sanjay','sanjeev','sarita','satish','seema','shankar','sharma','shilpa','shiv','shreya','shruti','siddharth','simran','sneha','sonal','sonia','subhash','sudha','sumit','sunil','sunita','suraj','suresh','swati','tanvi','tarun','uma','varun','ved','vidya','vijay','vikas','vikram','vinay','vivek','yash',
+      // East Asian (Chinese, Japanese, Korean, Vietnamese)
+      'ai','akira','an','bao','bo','chen','cheng','chi','chihiro','daiki','daisuke','dan','dong','fang','fei','feng','fumi','gang','guo','ha','hai','han','hao','haruka','haruto','hina','hiro','hiroshi','hoa','hong','hua','hui','huy','hyun','ichigo','ji','jia','jian','jie','jin','jing','jihoon','jun','junpei','kai','kaito','kan','kaori','kazuki','kei','ken','kenji','kento','khanh','kim','koji','kota','lan','lei','li','lian','liang','lin','ling','long','lu','mai','mao','mei','meng','min','ming','minho','minji','miya','naoki','nina','ping','qian','qiang','qing','quan','ran','ren','riku','ryo','sakura','san','sato','seo','seojun','seoyeon','shan','shao','shen','shun','si','soobin','sora','su','sun','tae','takumi','tao','thanh','thao','thuy','tian','ting','tomoko','tuan','wei','wen','xiao','xin','xinyi','xiu','xu','yan','yang','yao','yi','yin','ying','yoko','yong','you','yu','yuan','yue','yui','yuki','yuto','zhao','zhen','zheng','zhi','zhou','zhu',
+      // African (West, East, Southern)
+      'abebe','ade','adebayo','adebola','adisa','afolabi','akinyemi','amaka','amara','amina','babajide','babatunde','chidi','chidimma','chika','chinedu','chioma','damilola','ebere','efe','ekene','emeka','eniola','femi','folake','funke','gbenga','ifeoma','ike','iyabo','jide','juma','kabila','kamau','kato','kayode','kehinde','kofi','kwame','lamin','latifa','lebo','lindiwe','mbali','mensah','modupe','moyo','musa','ndidi','ngozi','nkechi','nnamdi','nosipho','ntombi','obi','obinna','odunayo','ola','olamide','olawale','olu','oluwafemi','omari','onome','otieno','sade','sani','segun','sipho','sola','tunde','uche','ujamma','wale','wambui','wanjiku','yao','yinka','zuri',
+      // Slavic / Eastern European / Greek / Turkish
+      'aleksander','aleksandra','aleksei','alina','anastasia','andrei','anya','artem','bogdan','boris','daria','dmitri','ekaterina','elena','emre','fatma','fedor','galina','georgios','gleb','grigoriy','igor','ilya','irina','ivan','jakub','janusz','jelena','kamil','karolina','kasia','katya','kirill','kostas','kristina','ksenia','larisa','lena','leonid','lidija','lukasz','maksim','marek','margo','marta','masha','matvei','mehmet','mikhail','milena','milos','nadya','nastya','natasha','nikita','nikola','nikolai','nina','oksana','oleg','olga','pavel','petr','piotr','polina','radomir','roman','ruslan','sasha','sergei','sinan','sofya','stanislav','svetlana','tanya','taras','tatiana','timur','tomasz','vadim','valentina','valeri','vasily','vera','viktor','viktoria','vlad','vladimir','vladislav','wojciech','yaroslav','yegor','yulia','yuri','zhenya','zoran','zuzanna'
+    ]);
+
+    // Common English words that collide with names (won't trigger false positives)
+    const COMMON_WORD_EXCEPTIONS = new Set([
+      'will','may','march','april','june','july','mark','grant','chase','grace','hope','faith','joy','love','bill','bob','rob','pat','art','dot','sue','ben','dan','sam','max','lee','ray','jay','kay','ann','eve','ada','sky','star','rain','dawn','rose','lily','iris','ivy','jade','ruby','pearl','opal','sage','ash','glen','cliff','brook','river','lake','hunter','mason','cooper','carter','taylor','parker','harper','bailey','riley','jordan','angel','summer','autumn','winter','spring','sunny','buddy','prince','king','queen','duke','earl','dean','lane','page','ward','west','east','north','south','brown','green','black','white','gray','grey','young','long','short','rich','wise','real','true','good','best','just','like','time','line','mind','kind','find','name','game','same','home','come','some','done','gone','none','one','two','ten','man','men','han','can','pan','tan','van','ban','fan','ran','win','sin','pin','tin','bin','fin','kin','min','ai','an','ai','han','sun','lan','lin','lu','ma','mi','no','on','or','so','to','up','us','we','he','me','be','do','go','hi','if','in','is','it','of','oh','ok','yu','yi','wu'
+    ]);
+
+    // School period clear schedule (America/New_York): 7:40 AM, every 45 mins until 2:25 PM
+    const CLEAR_SCHEDULE_MINUTES = [
+      7 * 60 + 40,   // 7:40 AM
+      8 * 60 + 25,   // 8:25 AM
+      9 * 60 + 10,   // 9:10 AM
+      9 * 60 + 55,   // 9:55 AM
+      10 * 60 + 40,  // 10:40 AM
+      11 * 60 + 25,  // 11:25 AM
+      12 * 60 + 10,  // 12:10 PM
+      12 * 60 + 55,  // 12:55 PM
+      13 * 60 + 40,  // 1:40 PM
+      14 * 60 + 25   // 2:25 PM
+    ];
+
+    const ROOM_ICONS = {
+      people: { label: 'People', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+      game: { label: 'Gaming', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>' },
+      trophy: { label: 'Trophy', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4a2 2 0 0 1-2-2V5h4M18 9h2a2 2 0 0 0 2-2V5h-4"/><path d="M6 4h12v6a6 6 0 0 1-12 0V4z"/><path d="M12 16v4M8 20h8"/></svg>' },
+      music: { label: 'Music', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' },
+      heart: { label: 'Heart', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>' },
+      fire: { label: 'Fire', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-5 0 2 1 3 2 3 0-3-1-5 0-8z"/></svg>' },
+      ghost: { label: 'Ghost', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 10h.01M15 10h.01M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg>' },
+      coffee: { label: 'Coffee', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8zM6 2v3M10 2v3M14 2v3"/></svg>' },
+      headphones: { label: 'Audio', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>' },
+      star: { label: 'Star', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>' }
+    };
+
+    const ROOM_COLORS = [
+      { label: 'Dark Gray', value: '#1f2937', accent: '#94a3b8' },
+      { label: 'Navy Blue', value: '#172554', accent: '#60a5fa' },
+      { label: 'Dark Green', value: '#064e3b', accent: '#34d399' },
+      { label: 'Purple', value: '#3b0764', accent: '#c084fc' },
+      { label: 'Brown', value: '#451a03', accent: '#fbbf24' },
+      { label: 'Black', value: '#09090b', accent: '#a1a1aa' }
+    ];
+
+    const EMOJIS = ['😀','😂','🔥','👍','❤️','🎉','😎','🙌','💀','👀','💯','🎮','📚','⚡','✨','😭','🤔','👏'];
+
+    // =========================================================================
+    // STATE & PERSISTENCE
+    // =========================================================================
+    function getDefaultState() {
+      return {
+        username: '',
+        joinedRoomIds: [],
+        lastClearSlot: null,
+        rooms: [
+          {
+            id: 'r-study1',
+            name: 'Study Squad',
+            code: 'STUDY1',
+            icon: 'people',
+            color: '#172554',
+            members: ['Jordan', 'Maya'],
+            messages: []
+          },
+          {
+            id: 'r-game24',
+            name: 'After School Gaming',
+            code: 'GAME24',
+            icon: 'game',
+            color: '#3b0764',
+            members: ['Leo'],
+            messages: []
+          },
+          {
+            id: 'r-squad9',
+            name: 'Main Crew',
+            code: 'SQUAD9',
+            icon: 'fire',
+            color: '#1f2937',
+            members: ['Alex', 'Sam'],
+            messages: []
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.rooms)) return getDefaultState();
+        return parsed;
+      } catch (err) {
+        return getDefaultState();
+      }
+    }
+
+    let state = loadState();
+    let activeRoomId = null;
+    let pendingJoinRoomId = null;
+    let editingRoomId = null;
+    let editorIcon = 'people';
+    let editorColor = '#172554';
+    let lastMessageSentAt = 0;
+    let lastSentNormalizedMessage = null;
+    let cooldownTimer = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Failed to save state:', err);
+      }
+    }
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      return (name || '?').trim().slice(0, 2).toUpperCase();
+    }
+
+    function getAvatarColor(name) {
+      const palette = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ef4444', '#14b8a6'];
+      let hash = 0;
+      for (let i = 0; i < (name || '').length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return palette[Math.abs(hash) % palette.length];
+    }
+
+    function getColorMeta(hex) {
+      return ROOM_COLORS.find(c => c.value === hex) || ROOM_COLORS[0];
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return state.rooms.some(r => r.code === code) ? generateRoomCode() : code;
+    }
+
+    function copyText(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg || 'Copied!');
+      } catch (err) {
+        showToast('Could not copy', 'error');
+      }
+    }
+
+    function showToast(message, type) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const isError = type === 'error';
+      toast.className = `animate-toast pointer-events-auto px-4 py-3 rounded-xl text-sm font-bold shadow-2xl border ${
+        isError
+          ? 'bg-rose-600 border-rose-400 text-white'
+          : 'bg-slate-900 border-slate-700 text-slate-100'
+      }`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    // =========================================================================
+    // SCHEDULE ENGINE (AMERICA/NEW_YORK)
+    // =========================================================================
+    function formatMinutesLabel(totalMins) {
+      const h24 = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      const suffix = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+    }
+
+    function getETParts() {
+      const now = new Date();
+      const fmt = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/New_York',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      const parts = {};
+      fmt.formatToParts(now).forEach(p => { parts[p.type] = p.value; });
+      const hour = Number(parts.hour) % 24;
+      const minute = Number(parts.minute);
+      const second = Number(parts.second);
+      return {
+        dateKey: `${parts.year}-${parts.month}-${parts.day}`,
+        totalSeconds: hour * 3600 + minute * 60 + second
+      };
+    }
+
+    function tickSchedule() {
+      const et = getETParts();
+      const currentMins = Math.floor(et.totalSeconds / 60);
+
+      // Find the latest period boundary already passed today
+      let passedSlot = null;
+      for (const mins of CLEAR_SCHEDULE_MINUTES) {
+        if (currentMins >= mins) passedSlot = `${et.dateKey}-${mins}`;
+      }
+
+      if (passedSlot && state.lastClearSlot && state.lastClearSlot !== passedSlot) {
+        state.rooms.forEach(r => { r.messages = []; });
+        state.lastClearSlot = passedSlot;
+        saveState();
+        if (activeRoomId) renderChatMessages();
+        showToast('Period ended: messages cleared');
+      } else if (passedSlot && !state.lastClearSlot) {
+        state.lastClearSlot = passedSlot;
+        saveState();
+      }
+
+      // Compute next upcoming clear time
+      let nextMins = CLEAR_SCHEDULE_MINUTES.find(m => m * 60 > et.totalSeconds);
+      let secsUntil = 0;
+      let isTomorrow = false;
+      if (nextMins !== undefined) {
+        secsUntil = nextMins * 60 - et.totalSeconds;
+      } else {
+        nextMins = CLEAR_SCHEDULE_MINUTES[0];
+        isTomorrow = true;
+        secsUntil = (86400 - et.totalSeconds) + nextMins * 60;
+      }
+
+      const hrs = Math.floor(secsUntil / 3600);
+      const mins = Math.floor((secsUntil % 3600) / 60);
+      const secs = secsUntil % 60;
+      const countdown = hrs > 0
+        ? `${hrs}h ${String(mins).padStart(2, '0')}m`
+        : `${mins}m ${String(secs).padStart(2, '0')}s`;
+      const label = `${formatMinutesLabel(nextMins)} ET${isTomorrow ? ' (tmrw)' : ''}`;
+
+      const landingEl = document.getElementById('landing-next-clear');
+      if (landingEl) landingEl.textContent = `Next clear: ${label} · in ${countdown}`;
+
+      const chatEl = document.getElementById('chat-next-clear');
+      if (chatEl) chatEl.textContent = `Clears at ${label} (${countdown})`;
+
+      const adminEl = document.getElementById('admin-next-clear');
+      if (adminEl) adminEl.textContent = `${label} (${countdown})`;
+
+      const pillsEl = document.getElementById('admin-schedule-pills');
+      if (pillsEl) {
+        pillsEl.innerHTML = CLEAR_SCHEDULE_MINUTES.map(m => {
+          const isNext = !isTomorrow && m === nextMins;
+          return `<span class="px-2.5 py-1 rounded-lg text-xs font-medium border ${
+            isNext
+              ? 'bg-indigo-600/20 border-indigo-500 text-indigo-200'
+              : 'bg-slate-950 border-slate-800 text-slate-400'
+          }">${formatMinutesLabel(m)}</span>`;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // VIEW SWITCHING
+    // =========================================================================
+    function showView(view) {
+      document.getElementById('landing-view').classList.toggle('hidden', view !== 'landing');
+      document.getElementById('chat-view').classList.toggle('hidden', view !== 'chat');
+      document.getElementById('admin-view').classList.toggle('hidden', view !== 'admin');
+
+      if (view === 'landing') renderLanding();
+      if (view === 'admin') renderAdmin();
+    }
+
+    // =========================================================================
+    // LANDING PAGE
+    // =========================================================================
+    function renderLanding() {
+      const badge = document.getElementById('landing-user-badge');
+      const landingUsernameInput = document.getElementById('landing-username-input');
+      if (landingUsernameInput && document.activeElement !== landingUsernameInput) {
+        landingUsernameInput.value = state.username || '';
+      }
+
+      if (state.username) {
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+        document.getElementById('landing-user-name').textContent = state.username;
+        const av = document.getElementById('landing-user-avatar');
+        av.textContent = getInitials(state.username);
+        av.style.backgroundColor = getAvatarColor(state.username);
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+      }
+
+      const grid = document.getElementById('your-chats-grid');
+      const empty = document.getElementById('your-chats-empty');
+      const countEl = document.getElementById('your-chats-count');
+
+      const joinedRooms = state.rooms.filter(r => state.joinedRoomIds.includes(r.id));
+      countEl.textContent = joinedRooms.length > 0 ? `${joinedRooms.length} joined` : '';
+
+      if (joinedRooms.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = joinedRooms.map(room => {
+        const iconSvg = ROOM_ICONS[room.icon]?.svg || ROOM_ICONS.people.svg;
+        const colorMeta = getColorMeta(room.color);
+        return `
+          <div class="group relative bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 transition-all duration-150 hover:-translate-y-0.5 shadow-md hover:shadow-xl flex items-center gap-3.5">
+            <button
+              type="button"
+              onclick="openRoom('${room.id}')"
+              class="text-left flex items-center gap-3.5 min-w-0 flex-1"
+            >
+              <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-white shadow-inner" style="background-color: ${room.color}; border: 1px solid ${colorMeta.accent}44;">
+                ${iconSvg}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="font-semibold text-white truncate group-hover:text-indigo-300 transition">${escapeHTML(room.name)}</div>
+                <div class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${colorMeta.accent};"></span>
+                  <span>${room.members.length} member${room.members.length === 1 ? '' : 's'}</span>
+                </div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onclick="event.stopPropagation(); leaveRoomMembership('${room.id}')"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition shrink-0"
+              title="Leave Room (removes from Your Chats)"
+            >
+              Leave
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function leaveRoomMembership(roomId) {
+      const room = state.rooms.find(r => r.id === roomId);
+      state.joinedRoomIds = state.joinedRoomIds.filter(id => id !== roomId);
+      if (room && state.username) {
+        room.members = room.members.filter(m => m !== state.username);
+      }
+      if (activeRoomId === roomId) activeRoomId = null;
+      saveState();
+      renderLanding();
+      showToast(room ? `Left ${room.name}` : 'Left room');
+    }
+
+    function exitChatRoom() {
+      const roomId = activeRoomId;
+      activeRoomId = null;
+      document.getElementById('emoji-picker').classList.add('hidden');
+      if (roomId) {
+        leaveRoomMembership(roomId);
+      }
+      showView('landing');
+    }
+
+    function backToHomeKeepRoom() {
+      activeRoomId = null;
+      document.getElementById('emoji-picker').classList.add('hidden');
+      showView('landing');
+    }
+
+    function handleJoinSubmit(e) {
+      e.preventDefault();
+      const usernameInput = document.getElementById('landing-username-input');
+      const input = document.getElementById('room-code-input');
+      const errorBox = document.getElementById('join-error');
+      const errorText = document.getElementById('join-error-text');
+      const typedUsername = usernameInput ? usernameInput.value.trim() : '';
+      const raw = input.value.trim();
+
+      if (typedUsername) {
+        state.username = typedUsername;
+        saveState();
+      }
+
+      if (!raw) {
+        errorText.textContent = 'Please enter a room code.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      // Admin login phrase check
+      if (raw === 'Admin#1991') {
+        input.value = '';
+        errorBox.classList.add('hidden');
+        showView('admin');
+        return;
+      }
+
+      const room = state.rooms.find(r => r.code.toUpperCase() === raw.toUpperCase());
+      if (!room) {
+        errorText.textContent = 'Invalid room code. Please check with your admin and try again.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      errorBox.classList.add('hidden');
+      input.value = '';
+
+      if (!state.username) {
+        openUsernameModal(room.id, false);
+      } else {
+        completeJoinRoom(room.id);
+      }
+    }
+
+    function openUsernameModal(roomId, isEdit) {
+      pendingJoinRoomId = isEdit ? null : roomId;
+      document.getElementById('username-input').value = state.username || '';
+      document.getElementById('username-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('username-input').focus(), 50);
+    }
+
+    function closeUsernameModal() {
+      document.getElementById('username-modal').classList.add('hidden');
+      pendingJoinRoomId = null;
+    }
+
+    function handleUsernameSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('username-input').value.trim();
+      if (!name) return;
+      state.username = name;
+      saveState();
+      const target = pendingJoinRoomId;
+      closeUsernameModal();
+      if (target) {
+        completeJoinRoom(target);
+      } else {
+        renderLanding();
+      }
+    }
+
+    function completeJoinRoom(roomId) {
+      const room = state.rooms.find(r => r.id === roomId);
+      if (!room) return;
+      if (!state.joinedRoomIds.includes(roomId)) {
+        state.joinedRoomIds.push(roomId);
+      }
+      if (state.username && !room.members.includes(state.username)) {
+        room.members.push(state.username);
+      }
+      // Rotate the room code every time it is used to join
+      room.code = generateRoomCode();
+      saveState();
+      openRoom(roomId);
+    }
+
+    // =========================================================================
+    // CHAT ROOM & MODERATION
+    // =========================================================================
+    function openRoom(roomId) {
+      const room = state.rooms.find(r => r.id === roomId);
+      if (!room) return;
+      activeRoomId = roomId;
+
+      const chatView = document.getElementById('chat-view');
+      chatView.style.backgroundColor = room.color;
+
+      const colorMeta = getColorMeta(room.color);
+      const iconBox = document.getElementById('chat-room-icon');
+      iconBox.innerHTML = ROOM_ICONS[room.icon]?.svg || ROOM_ICONS.people.svg;
+      iconBox.style.backgroundColor = `${colorMeta.accent}22`;
+      iconBox.style.border = `1px solid ${colorMeta.accent}55`;
+
+      document.getElementById('chat-room-name').textContent = room.name;
+      document.getElementById('chat-member-count').textContent = String(room.members.length);
+      document.getElementById('moderation-warning').classList.add('hidden');
+
+      renderChatMessages();
+      renderMembersList();
+      showView('chat');
+      setTimeout(() => document.getElementById('chat-message-input').focus(), 50);
+    }
+
+    function toggleMembersSidebar() {
+      const sidebar = document.getElementById('members-sidebar');
+      sidebar.classList.toggle('hidden');
+      sidebar.classList.toggle('flex');
+    }
+
+    function renderMembersList() {
+      const room = state.rooms.find(r => r.id === activeRoomId);
+      if (!room) return;
+      document.getElementById('chat-member-count').textContent = String(room.members.length);
+      const list = document.getElementById('members-list');
+      list.innerHTML = room.members.map(member => `
+        <div class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/5 transition">
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0" style="background-color: ${getAvatarColor(member)};">
+            ${getInitials(member)}
+          </div>
+          <span class="text-sm font-medium text-slate-200 truncate">${escapeHTML(member)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderChatMessages() {
+      const room = state.rooms.find(r => r.id === activeRoomId);
+      const container = document.getElementById('messages-container');
+      if (!room) return;
+
+      if (room.messages.length === 0) {
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 px-4 opacity-80">
+            <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-white mb-3">
+              ${ROOM_ICONS[room.icon]?.svg || ROOM_ICONS.people.svg}
+            </div>
+            <p class="font-bold text-white">Welcome to ${escapeHTML(room.name)}</p>
+            <p class="text-xs text-slate-300 mt-1">Messages automatically clear every period (7:40 AM – 2:25 PM ET).</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = room.messages.map(msg => `
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 mt-0.5" style="background-color: ${getAvatarColor(msg.username)};">
+            ${getInitials(msg.username)}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-baseline gap-2">
+              <span class="font-semibold text-white text-sm">${escapeHTML(msg.username)}</span>
+              <span class="text-[11px] text-slate-300/70">${escapeHTML(msg.time)}</span>
+            </div>
+            <p class="text-slate-100 text-sm sm:text-[15px] leading-relaxed break-words mt-0.5">${escapeHTML(msg.text)}</p>
+          </div>
+        </div>
+      `).join('');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function toggleEmojiPicker() {
+      const picker = document.getElementById('emoji-picker');
+      if (!picker.innerHTML) {
+        picker.innerHTML = EMOJIS.map(em => `
+          <button type="button" onclick="insertEmoji('${em}')" class="w-9 h-9 rounded-xl hover:bg-white/10 text-lg flex items-center justify-center transition">${em}</button>
+        `).join('');
+      }
+      picker.classList.toggle('hidden');
+    }
+
+    function insertEmoji(em) {
+      const input = document.getElementById('chat-message-input');
+      input.value += em;
+      input.focus();
+    }
+
+    function normalizeForModeration(text) {
+      return text
+        .toLowerCase()
+        .replace(/[@4]/g, 'a')
+        .replace(/3/g, 'e')
+        .replace(/[!1|]/g, 'i')
+        .replace(/0/g, 'o')
+        .replace(/[$5]/g, 's')
+        .replace(/7/g, 't')
+        .replace(/\*/g, '')
+        .replace(/[^a-z\s]/g, '')
+        .replace(/(.)\1{2,}/g, '$1$1');
+    }
+
+    function containsProfanity(message) {
+      const cleaned = normalizeForModeration(message);
+      const squished = cleaned.replace(/\s+/g, '');
+      const singleLetter = squished.replace(/(.)\1+/g, '$1');
+
+      return PROFANITY_TABLE.some(rawWord => {
+        const word = normalizeForModeration(rawWord);
+        const wordNoSpaces = word.replace(/\s+/g, '');
+        const wordSingle = wordNoSpaces.replace(/(.)\1+/g, '$1');
+
+        return (
+          (word && cleaned.includes(word)) ||
+          (wordNoSpaces && squished.includes(wordNoSpaces)) ||
+          (wordSingle && singleLetter.includes(wordSingle))
+        );
+      });
+    }
+
+    function containsNonMemberHumanName(message, room) {
+      if (!message || !room) return null;
+
+      // Build lowercase set of allowed member names (including first/last tokens)
+      const allowedNames = new Set();
+      (room.members || []).forEach(member => {
+        const cleanedMember = member.toLowerCase().replace(/[^a-z\s'-]/g, '').trim();
+        if (cleanedMember) {
+          allowedNames.add(cleanedMember);
+          cleanedMember.split(/\s+/).forEach(part => {
+            if (part) allowedNames.add(part);
+          });
+        }
+      });
+      if (state.username) {
+        const selfClean = state.username.toLowerCase().replace(/[^a-z\s'-]/g, '').trim();
+        if (selfClean) {
+          allowedNames.add(selfClean);
+          selfClean.split(/\s+/).forEach(part => {
+            if (part) allowedNames.add(part);
+          });
+        }
+      }
+
+      const isAllowedOrCommon = (raw) => {
+        const token = (raw || '').toLowerCase().replace(/^[^a-zà-öø-ÿ]+|[^a-zà-öø-ÿ]+$/g, '');
+        if (token.length < 2) return true;
+        if (allowedNames.has(token)) return true;
+        if (COMMON_WORD_EXCEPTIONS.has(token)) return true;
+        return false;
+      };
+
+      // 1. Check browser NLP (compromise) people entities
+      if (typeof window.nlp === 'function') {
+        try {
+          const doc = window.nlp(message);
+          const people = doc.people().out('array');
+          for (const person of people) {
+            const parts = String(person).split(/\s+/);
+            for (const part of parts) {
+              const cleanPart = part.toLowerCase().replace(/[^a-zà-öø-ÿ'-]/g, '');
+              if (cleanPart && !isAllowedOrCommon(cleanPart)) {
+                return part;
+              }
+            }
+          }
+        } catch (err) {
+          // Ignore NLP errors and continue to dictionary check
+        }
+      }
+
+      // 2. Check global name dictionary tokens
+      const tokens = message.split(/\s+/);
+      for (const token of tokens) {
+        const cleanToken = token.toLowerCase().replace(/[^a-zà-öø-ÿ'-]/g, '');
+        if (!cleanToken || isAllowedOrCommon(cleanToken)) continue;
+        if (GLOBAL_HUMAN_NAMES.has(cleanToken)) {
+          return token.replace(/^[^a-zA-Zà-öø-ÿ]+|[^a-zA-Zà-öø-ÿ]+$/g, '') || cleanToken;
+        }
+      }
+
+      return null;
+    }
+
+    async function detectNonMemberNameWithAI(message, room) {
+      const apiKey = ""; // Canvas injects the key automatically at runtime; leave empty here.
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const allowedMembers = Array.from(new Set([...(room.members || []), state.username].filter(Boolean)));
+      const prompt = `You are a strict moderation AI for a school group chat.
+Analyze the following chat message and determine if it mentions ANY real human first name, last name, or nickname from ANY country, culture, or language (for example: Ahmed, Davit, Matan, John, Priya, Hiroshi, Sofia, Chidi, etc.).
+Ignore ordinary English words, places, brands, slang, and ignore any names that match these allowed group chat members: ${JSON.stringify(allowedMembers)}.
+
+Message: ${JSON.stringify(message)}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              blocked: { type: "BOOLEAN" },
+              detectedName: { type: "STRING" }
+            },
+            propertyOrdering: ["blocked", "detectedName"]
+          }
+        }
+      };
+
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) return null;
+        const result = await response.json();
+        const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!jsonText) return null;
+        const parsed = JSON.parse(jsonText);
+        if (parsed.blocked && parsed.detectedName) {
+          return parsed.detectedName;
+        }
+        return false; // Explicitly allowed by AI
+      } catch (err) {
+        return null; // Fall back to local detector if offline/error
+      }
+    }
+
+    function updateSendCooldownUI() {
+      const btn = document.getElementById('chat-send-btn');
+      const remaining = MESSAGE_COOLDOWN_MS - (Date.now() - lastMessageSentAt);
+      if (remaining > 0) {
+        btn.disabled = true;
+        btn.textContent = `${(remaining / 1000).toFixed(1)}s`;
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Send';
+        if (cooldownTimer) {
+          clearInterval(cooldownTimer);
+          cooldownTimer = null;
+        }
+      }
+    }
+
+    function startSendCooldown() {
+      lastMessageSentAt = Date.now();
+      updateSendCooldownUI();
+      if (cooldownTimer) clearInterval(cooldownTimer);
+      cooldownTimer = setInterval(updateSendCooldownUI, 100);
+    }
+
+    async function handleSendMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-message-input');
+      const sendBtn = document.getElementById('chat-send-btn');
+      const warning = document.getElementById('moderation-warning');
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (Date.now() - lastMessageSentAt < MESSAGE_COOLDOWN_MS) {
+        updateSendCooldownUI();
+        return;
+      }
+
+      const normalizedText = text.toLowerCase().replace(/\s+/g, ' ');
+      if (lastSentNormalizedMessage !== null && normalizedText === lastSentNormalizedMessage) {
+        warning.classList.remove('hidden');
+        showToast('SPAM DETECTED: MSG BLOCKED', 'error');
+        return;
+      }
+
+      if (containsProfanity(text)) {
+        warning.classList.remove('hidden');
+        showToast('SPAM DETECTED: MSG BLOCKED', 'error');
+        return;
+      }
+
+      const room = state.rooms.find(r => r.id === activeRoomId);
+      if (!room) return;
+
+      // Check with built-in Gemini AI first (understands names from every country & language)
+      sendBtn.disabled = true;
+      sendBtn.textContent = '...';
+      let blockedName = await detectNonMemberNameWithAI(text, room);
+      // If AI is unreachable (e.g. offline), fall back to the local NLP/dictionary check
+      if (blockedName === null) {
+        blockedName = containsNonMemberHumanName(text, room);
+      }
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send';
+
+      if (blockedName) {
+        warning.querySelector('span').textContent = `Message blocked: "${blockedName}" is not a member of this group chat.`;
+        warning.classList.remove('hidden');
+        showToast('NAME DETECTED: MSG BLOCKED', 'error');
+        return;
+      }
+
+      warning.querySelector('span').textContent = 'Message blocked: please keep chats respectful and avoid spam or inappropriate words.';
+      warning.classList.add('hidden');
+
+      const timeStr = new Date().toLocaleTimeString('en-US', {
+        timeZone: 'America/New_York',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+
+      room.messages.push({
+        id: 'm-' + Date.now(),
+        username: state.username || 'Guest',
+        text,
+        time: timeStr
+      });
+
+      lastSentNormalizedMessage = normalizedText;
+      input.value = '';
+      document.getElementById('emoji-picker').classList.add('hidden');
+      saveState();
+      renderChatMessages();
+      startSendCooldown();
+    }
+
+    // =========================================================================
+    // ADMIN DASHBOARD
+    // =========================================================================
+    function renderAdmin() {
+      document.getElementById('admin-stat-rooms').textContent = String(state.rooms.length);
+      const totalMembers = state.rooms.reduce((sum, r) => sum + r.members.length, 0);
+      document.getElementById('admin-stat-members').textContent = String(totalMembers);
+
+      const grid = document.getElementById('admin-rooms-grid');
+      if (state.rooms.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-dashed border-slate-800 rounded-2xl p-8 text-center text-slate-400 text-sm">No rooms created yet.</div>`;
+        return;
+      }
+
+      grid.innerHTML = state.rooms.map(room => {
+        const iconSvg = ROOM_ICONS[room.icon]?.svg || ROOM_ICONS.people.svg;
+        const colorMeta = getColorMeta(room.color);
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0" style="background-color: ${room.color}; border: 1px solid ${colorMeta.accent}44;">
+                  ${iconSvg}
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-bold text-white truncate">${escapeHTML(room.name)}</h3>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="font-mono text-xs font-bold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded">${escapeHTML(room.code)}</span>
+                    <button type="button" onclick="copyText('${room.code}', 'Code copied!')" class="text-[11px] text-slate-400 hover:text-white">Copy</button>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openRoomEditor('${room.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">Edit</button>
+                <button type="button" onclick="deleteRoom('${room.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-medium">Delete</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Members (${room.members.length})</p>
+              <div class="flex flex-wrap gap-1.5">
+                ${room.members.length === 0
+                  ? '<span class="text-xs text-slate-500">No members yet</span>'
+                  : room.members.map(m => `
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-xs text-slate-200">
+                        <span>${escapeHTML(m)}</span>
+                        <button type="button" onclick="removeMemberFromRoom('${room.id}', '${escapeHTML(m)}')" class="text-slate-500 hover:text-rose-400 font-bold" title="Remove">&times;</button>
+                      </span>
+                    `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openRoomEditor(roomId) {
+      editingRoomId = roomId;
+      const room = roomId ? state.rooms.find(r => r.id === roomId) : null;
+      document.getElementById('room-editor-title').textContent = room ? 'Edit Group Chat' : 'Create Group Chat';
+      document.getElementById('editor-room-name').value = room ? room.name : '';
+      document.getElementById('editor-room-code').value = room ? room.code : generateRoomCode();
+      editorIcon = room ? room.icon : 'people';
+      editorColor = room ? room.color : '#172554';
+      renderEditorPickers();
+      document.getElementById('room-editor-modal').classList.remove('hidden');
+    }
+
+    function closeRoomEditor() {
+      document.getElementById('room-editor-modal').classList.add('hidden');
+      editingRoomId = null;
+    }
+
+    function regenerateEditorCode() {
+      document.getElementById('editor-room-code').value = generateRoomCode();
+    }
+
+    function renderEditorPickers() {
+      document.getElementById('editor-icon-grid').innerHTML = Object.entries(ROOM_ICONS).map(([key, item]) => `
+        <button
+          type="button"
+          onclick="editorIcon='${key}'; renderEditorPickers();"
+          class="p-2.5 rounded-xl border flex flex-col items-center gap-1 transition ${
+            editorIcon === key
+              ? 'bg-indigo-600/20 border-indigo-500 text-indigo-200'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+          }"
+        >
+          ${item.svg}
+          <span class="text-[10px]">${item.label}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('editor-color-grid').innerHTML = ROOM_COLORS.map(c => `
+        <button
+          type="button"
+          onclick="editorColor='${c.value}'; renderEditorPickers();"
+          class="px-3 py-2 rounded-xl border flex items-center gap-2 text-xs font-medium transition ${
+            editorColor === c.value
+              ? 'border-indigo-400 text-white bg-slate-800'
+              : 'border-slate-800 text-slate-400 bg-slate-950 hover:text-white'
+          }"
+        >
+          <span class="w-4 h-4 rounded-full border border-white/20 shrink-0" style="background-color: ${c.value};"></span>
+          <span class="truncate">${c.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function handleSaveRoom(e) {
+      e.preventDefault();
+      const name = document.getElementById('editor-room-name').value.trim();
+      const code = document.getElementById('editor-room-code').value.trim().toUpperCase();
+      if (!name || !code) return;
+
+      if (editingRoomId) {
+        const room = state.rooms.find(r => r.id === editingRoomId);
+        if (room) {
+          room.name = name;
+          room.code = code;
+          room.icon = editorIcon;
+          room.color = editorColor;
+        }
+        showToast('Room updated!');
+      } else {
+        state.rooms.push({
+          id: 'r-' + Date.now(),
+          name,
+          code,
+          icon: editorIcon,
+          color: editorColor,
+          members: [],
+          messages: []
+        });
+        showToast('Room created!');
+      }
+
+      saveState();
+      closeRoomEditor();
+      renderAdmin();
+    }
+
+    function deleteRoom(roomId) {
+      state.rooms = state.rooms.filter(r => r.id !== roomId);
+      state.joinedRoomIds = state.joinedRoomIds.filter(id => id !== roomId);
+      saveState();
+      renderAdmin();
+      showToast('Room deleted');
+    }
+
+    function removeMemberFromRoom(roomId, memberName) {
+      const room = state.rooms.find(r => r.id === roomId);
+      if (!room) return;
+      room.members = room.members.filter(m => m !== memberName);
+      if (state.username === memberName) {
+        state.joinedRoomIds = state.joinedRoomIds.filter(id => id !== roomId);
+      }
+      saveState();
+      renderAdmin();
+      showToast(`Removed ${memberName}`);
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    tickSchedule();
+    setInterval(tickSchedule, 1000);
+    renderLanding();
+  </script>
+</body>
+</html>
