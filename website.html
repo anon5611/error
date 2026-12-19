@@ -1063,6 +1063,76 @@
     on("leave-room-btn", "click", showLobby);
     on("leave-gc-btn", "click", leaveActiveGroupChat);
 
+    // Username modal controls
+    on("user-badge-btn", "click", () => {
+      const modal = document.getElementById("username-modal");
+      const input = document.getElementById("modal-username-input");
+      if (input) input.value = state.username || "";
+      modal?.classList.remove("hidden");
+    });
+    on("cancel-username-btn", "click", () => {
+      document.getElementById("username-modal")?.classList.add("hidden");
+    });
+    on("save-username-btn", "click", () => {
+      const input = document.getElementById("modal-username-input");
+      const nextName = String(input?.value || "").trim().slice(0, 24);
+      if (!nextName) return showToast("Enter a username.", "error");
+      state.username = nextName;
+      localStorage.setItem(STORAGE_KEYS.username, nextName);
+      updateUserBadge();
+      renderJoinedRooms();
+      document.getElementById("username-modal")?.classList.add("hidden");
+      showToast(`Username set to ${nextName}.`, "success");
+    });
+
+    // Join room by code (also saves username if entered on landing form)
+    on("join-form", "submit", async (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById("landing-username-input");
+      const codeInput = document.getElementById("room-code-input");
+      const typedName = String(nameInput?.value || "").trim().slice(0, 24);
+      const code = String(codeInput?.value || "").trim().toUpperCase();
+
+      if (typedName) {
+        state.username = typedName;
+        localStorage.setItem(STORAGE_KEYS.username, typedName);
+        updateUserBadge();
+      }
+      if (!state.username) {
+        showToast("Enter a username first.", "error");
+        nameInput?.focus();
+        return;
+      }
+      if (!code) {
+        showToast("Enter a room code.", "error");
+        codeInput?.focus();
+        return;
+      }
+
+      if (!window.SQUADCHAT_CLOUD?.enabled) {
+        showToast("Cloud connection not ready yet.", "error");
+        return;
+      }
+
+      try {
+        const room = await window.SQUADCHAT_CLOUD.joinRoomByCode(code, state.username);
+        state.kickedRoomIds = state.kickedRoomIds.filter(id => id !== room.id);
+        if (!state.joinedRoomIds.includes(room.id)) {
+          state.joinedRoomIds.push(room.id);
+          saveJoinedRooms();
+        }
+        if (codeInput) codeInput.value = "";
+        await openRoom(room.id);
+      } catch (err) {
+        if (err?.code === "kicked") {
+          if (!state.kickedRoomIds.includes(code)) state.kickedRoomIds.push(code);
+          showToast("You were kicked from that room.", "error");
+        } else {
+          showToast("Invalid room code.", "error");
+        }
+      }
+    });
+
     on("message-form", "submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("message-input");
