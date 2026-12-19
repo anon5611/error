@@ -583,42 +583,49 @@
           .filter(Boolean)
       );
 
+      const greetingsAndSlang = new Set([
+        "hello", "hi", "hey", "yo", "sup", "wsg", "wsp", "wyd", "wya", "nrn", "rn",
+        "k", "kk", "ok", "okay", "yea", "yeah", "yep", "nope", "nah", "yes", "no",
+        "lol", "lmao", "lmfao", "omg", "wtf", "brb", "afk", "gg", "ggs", "pls", "please",
+        "ty", "thx", "np", "idk", "idc", "fr", "bet", "cap", "nocap", "gm", "gn", "bye", "cya"
+      ]);
+
       // Script checks for Ethiopic, Armenian, Cyrillic, CJK
       const scriptMatch = raw.match(/[\u1200-\u137F\u0530-\u058F\u0400-\u04FF\u4E00-\u9FFF]{2,}/);
       if (scriptMatch) return scriptMatch[0];
 
-      const stopWords = new Set([
-        "i", "im", "i'm", "me", "my", "we", "us", "you", "your", "he", "she", "it", "they", "them",
-        "the", "a", "an", "and", "or", "but", "if", "so", "to", "in", "on", "at", "for", "of", "with",
-        "is", "are", "was", "were", "be", "been", "do", "does", "did", "have", "has", "had",
-        "hello", "hi", "hey", "yo", "sup", "lol", "lmao", "omg", "wtf", "brb", "afk", "gg", "ok", "okay", "yes", "no", "pls", "please"
-      ]);
+      const cleanToken = (tok) =>
+        String(tok || "")
+          .replace(/^[^A-Za-z0-9._-]+|[^A-Za-z0-9._-]+$/g, "")
+          .toLowerCase();
 
-      const candidates = new Set();
-
-      // Compromise NER on original casing
-      if (window.nlp) {
-        try {
-          const doc = window.nlp(raw);
-          const people = [...doc.people().out("array"), ...doc.match("#ProperNoun").out("array")];
-          people.forEach(p => {
-            String(p).split(/\s+/).forEach(w => {
-              const clean = w.replace(/[^A-Za-z-]/g, "").toLowerCase();
-              if (clean.length >= 2) candidates.add(clean);
-            });
-          });
-        } catch (_e) {}
+      // 1) Single-word message: if not a greeting/slang/member, treat as possible name
+      const tokens = raw.split(/\s+/).filter(Boolean);
+      if (tokens.length === 1) {
+        const single = cleanToken(tokens[0]);
+        if (single && !greetingsAndSlang.has(single) && !memberSet.has(single)) {
+          return single;
+        }
+        return null;
       }
 
-      // Dictionary + romanized surname heuristics (Armenian/Russian)
-      raw.split(/\s+/).forEach((tok) => {
-        const clean = tok.replace(/[^A-Za-z-]/g, "").toLowerCase();
-        if (!clean || clean.length < 2 || stopWords.has(clean)) return;
-        const inTable = NAME_TABLE.includes(clean);
-        const inDict = window.__SQUADCHAT_NAME_DICT.has(clean) || FALLBACK_NAMES.has(clean);
-        const surnamePattern = /(yan|ian|ov|ova|ev|eva|sky|skaya|vich|ovna)$/i.test(clean) && clean.length >= 5;
-        if (inTable || inDict || surnamePattern) candidates.add(clean);
-      });
+      // 2) Phrase structures: "[name] did it", "[name] sucks", "[name] is/was/has/..."
+      const candidates = [];
+      const patterns = [
+        /\b([A-Za-z][A-Za-z0-9._-]{1,23})\s+did\s+it\b/gi,
+        /\b([A-Za-z][A-Za-z0-9._-]{1,23})\s+sucks?\b/gi,
+        /\b([A-Za-z][A-Za-z0-9._-]{1,23})\s+(?:is|was|has|had|stole|broke|ruined|snitched|lied|failed|banned|kicked)\b/gi
+      ];
+
+      for (const re of patterns) {
+        let match;
+        while ((match = re.exec(raw)) !== null) {
+          const word = cleanToken(match[1]);
+          if (word && !greetingsAndSlang.has(word)) {
+            candidates.push(word);
+          }
+        }
+      }
 
       for (const cand of candidates) {
         if (!memberSet.has(cand)) return cand;
