@@ -7,26 +7,13 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/compromise@14.14.3/builds/compromise.min.js"></script>
   <script src="https://unpkg.com/leo-profanity@1.8.0/index.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/profanity-cleaner@0.1.3/dist/index.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
-    // Firebase web config for SquadChat (Free Spark Plan Firestore)
-   window.SQUADCHAT_FIREBASE_CONFIG = {
-
-apiKey: "AIzaSyDXSmPxSZ5K8QGZqctx10GGDEjsMHupzUY",
-
-authDomain: "squadchat-8e4ca.firebaseapp.com",
-
-projectId: "squadchat-8e4ca",
-
-storageBucket: "squadchat-8e4ca.appspot.com",
-
-messagingSenderId: "896586919810",
-
-appId: "1:896586919810:web:cc48b9aee269846575a99b"
-    };
- </script>
+    window.SQUADCHAT_FIREBASE_CONFIG = { apiKey: "AIzaSyDXSmPxSZ5K8QGZqctx10GGDEjsMHupzUY", authDomain: "squadchat-8e4ca.firebaseapp.com", projectId: "squadchat-8e4ca", storageBucket: "squadchat-8e4ca.appspot.com", messagingSenderId: "896586919810", appId: "1:896586919810:web:cc48b9aee269846575a99b"
+  </script>
   <style>
     body {
       font-family: "Inter", system-ui, -apple-system, sans-serif;
@@ -525,6 +512,29 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
     const profanityFilter = window["leo-profanity"] || window.leoProfanity || null;
     if (profanityFilter && typeof profanityFilter.loadDictionary === "function") {
       profanityFilter.loadDictionary("en");
+      if (typeof profanityFilter.add === "function") {
+        profanityFilter.add([
+          "kys", "kill yourself", "stfu", "gtfo", "retard", "retarded", "spic", "chink",
+          "wetback", "beaner", "kraut", "gook", "coon", "tranny", "dyke", "twat", "wanker",
+          "bollocks", "prick", "douche", "douchebag", "cock", "cum", "jizz", "jerkoff",
+          "motherfucker", "mf", "bullshit", "dipshit", "dumbass", "jackass", "shithead",
+          "bitchass", "slutty", "whorebag", "pedo", "paedo", "rapist", "nazi", "kkk"
+        ]);
+      }
+    }
+    const profanityCleaner = window.profanityCleaner || window.ProfanityCleaner || null;
+
+    const ROOM_ICONS = {
+      people: "👥",
+      book: "📚",
+      gamepad: "🎮",
+      bolt: "⚡",
+      shield: "🛡️",
+      sparkles: "✨"
+    };
+
+    function getRoomIconGlyph(iconKey) {
+      return ROOM_ICONS[iconKey] || "👥";
     }
 
     const state = {
@@ -536,15 +546,6 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
       unlockedThisSession: false,
       lastSentAt: 0,
       lastSentText: ""
-    };
-
-    const ROOM_ICONS = {
-      people: "👥",
-      book: "📚",
-      gamepad: "🎮",
-      bolt: "⚡",
-      shield: "🛡️",
-      sparkles: "✨"
     };
 
     function seedLocalRoomsIfEmpty() {
@@ -559,7 +560,7 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
     }
 
     function saveLocalRooms(rooms) {
-      localStorage.setItem(STORAGE_KEYS.localRooms, JSON.stringify(rooms));
+      localStorage.setItem(STORAGE_KEYS.localRooms, JSON.stringify(Array.isArray(rooms) ? rooms : []));
     }
 
     function getLocalMessages(roomId) {
@@ -569,15 +570,10 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
 
     function saveLocalMessages(roomId, msgs) {
       const map = JSON.parse(localStorage.getItem(STORAGE_KEYS.localMessages) || "{}");
-      map[roomId] = msgs;
+      map[roomId] = Array.isArray(msgs) ? msgs : [];
       localStorage.setItem(STORAGE_KEYS.localMessages, JSON.stringify(map));
     }
 
-    function getRoomIconGlyph(iconKey) {
-      return ROOM_ICONS[iconKey] || "👥";
-    }
-
-    // Require typing "open" on every fresh page load
     (function initStealthKeyCombo() {
       let buffer = "";
       window.addEventListener("keydown", (e) => {
@@ -598,29 +594,9 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
       });
     })();
 
-    // Reveal Admin button only after typing "admin" outside of inputs
-    (function initAdminKeyCombo() {
-      let buffer = "";
-      window.addEventListener("keydown", (e) => {
-        if (!state.unlockedThisSession) return;
-        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-        if (tag === "input" || tag === "textarea" || tag === "select") return;
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
-        if (e.key === "Backspace") {
-          buffer = buffer.slice(0, -1);
-          return;
-        }
-        if (e.key.length !== 1) return;
-        buffer = (buffer + e.key.toLowerCase()).slice(-5);
-        if (buffer === "admin") {
-          const adminBtn = document.getElementById("admin-open-btn");
-          if (adminBtn) adminBtn.classList.remove("hidden");
-        }
-      });
-    })();
-
     function showToast(msg, type = "info") {
       const container = document.getElementById("toast-container");
+      if (!container) return;
       const el = document.createElement("div");
       const styles = {
         info: "bg-slate-900 border-slate-700 text-slate-100",
@@ -651,30 +627,105 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
       const raw = String(message || "");
       const cleaned = normalizeForModeration(raw);
       const squished = cleaned.replace(/\s+/g, "");
-      const singleLetter = squished.replace(/(.)\1+/g, "$1");
-      if (profanityFilter && typeof profanityFilter.check === "function") {
-        if (
-          profanityFilter.check(raw) ||
-          profanityFilter.check(cleaned) ||
-          profanityFilter.check(squished) ||
-          profanityFilter.check(singleLetter)
-        ) {
+      const collapsed = cleaned.replace(/(.)\1+/g, "$1");
+      const squishedCollapsed = squished.replace(/(.)\1+/g, "$1");
+
+      if (profanityCleaner && typeof profanityCleaner.isProfane === "function") {
+        if (profanityCleaner.isProfane(raw) || profanityCleaner.isProfane(cleaned) || profanityCleaner.isProfane(collapsed)) {
           return true;
         }
       }
-      return false;
+
+      if (profanityFilter && typeof profanityFilter.check === "function") {
+        const candidates = [raw, cleaned, collapsed, ...cleaned.split(" "), ...collapsed.split(" ")];
+        if (candidates.some(c => c && profanityFilter.check(c))) {
+          return true;
+        }
+      }
+
+      const obfuscatedStems = [
+        "fuck", "shit", "bitch", "asshole", "dick", "pussy", "slut", "whore",
+        "nigger", "nigga", "faggot", "retard", "cunt", "bastard", "cock", "whore",
+        "kys", "kill yourself", "motherfucker", "douche", "jackass", "dipshit"
+      ];
+      return obfuscatedStems.some(stem =>
+        squished.includes(stem) || squishedCollapsed.includes(stem)
+      );
     }
 
     function containsNonMemberName(text, members = []) {
-      if (typeof window.nlp !== "function") return null;
-      const doc = window.nlp(text);
-      const people = doc.people().out("array");
-      if (!people.length) return null;
-      const memberSet = new Set((members || []).map(m => String(m).toLowerCase().trim()));
-      for (const rawPerson of people) {
-        const tokens = String(rawPerson).toLowerCase().replace(/[^a-z\s]/g, "").trim().split(/\s+/).filter(Boolean);
-        const matched = tokens.some(t => memberSet.has(t)) || memberSet.has(rawPerson.toLowerCase().trim());
-        if (!matched) return rawPerson;
+      const memberTokens = new Set();
+      const memberFull = new Set();
+      for (const m of (members || [])) {
+        const full = normalizeForModeration(m);
+        if (!full) continue;
+        memberFull.add(full);
+        full.split(" ").forEach(t => {
+          if (t.length >= 2) memberTokens.add(t);
+        });
+      }
+
+      const isAllowedName = (candidate) => {
+        const norm = normalizeForModeration(candidate);
+        if (!norm) return true;
+        if (memberFull.has(norm)) return true;
+        const parts = norm.split(" ").filter(Boolean);
+        return parts.some(p => memberTokens.has(p));
+      };
+
+      const detected = new Set();
+
+      if (typeof window.nlp === "function") {
+        try {
+          const doc = window.nlp(text);
+          const people = doc.people().out("array");
+          for (const p of people) {
+            const cleanP = String(p || "").trim();
+            if (cleanP) detected.add(cleanP);
+          }
+          // Also inspect noun phrases & proper nouns that compromise tags as Person/ProperNoun
+          const properNouns = doc.match("#ProperNoun").out("array");
+          for (const pn of properNouns) {
+            const cleanPn = String(pn || "").trim();
+            if (cleanPn) detected.add(cleanPn);
+          }
+        } catch (_) {}
+      }
+
+      const nonNameWords = new Set([
+        "i", "im", "i'm", "ok", "okay", "hey", "hi", "hello", "yo", "sup", "lol", "lmao",
+        "omg", "wtf", "brb", "afk", "gg", "yes", "no", "yeah", "yep", "nope", "please",
+        "thanks", "thank", "sorry", "what", "when", "where", "why", "who", "how", "can",
+        "could", "would", "should", "is", "are", "was", "were", "the", "a", "an", "and",
+        "or", "but", "if", "so", "at", "in", "on", "to", "for", "of", "with", "from",
+        "this", "that", "these", "those", "my", "your", "our", "their", "his", "her", "its",
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+        "january", "february", "march", "april", "may", "june", "july", "august",
+        "september", "october", "november", "december", "admin", "room", "code", "spam"
+      ]);
+
+      const tokens = String(text || "").split(/\s+/);
+      for (let i = 0; i < tokens.length; i++) {
+        const rawTok = tokens[i].replace(/^[^A-Za-z\u00C0-\u024F'-]+|[^A-Za-z\u00C0-\u024F'-]+$/g, "");
+        if (!rawTok || rawTok.length < 2) continue;
+        if (!/^[A-Z\u00C0-\u00DE][a-z\u00DF-\u024F'-]{1,}$/.test(rawTok)) continue;
+
+        const lower = rawTok.toLowerCase();
+        if (nonNameWords.has(lower)) continue;
+
+        const prevEndsSentence = i > 0 && /[.!?]$/.test(tokens[i - 1]);
+        const isMidSentence = i > 0 && !prevEndsSentence;
+        const looksLikeName = isMidSentence || /^[A-Z\u00C0-\u00DE][a-z\u00DF-\u024F]+(?:[-'][A-Z\u00C0-\u00DE][a-z\u00DF-\u024F]+)+$/.test(rawTok);
+
+        if (looksLikeName) {
+          detected.add(rawTok);
+        }
+      }
+
+      for (const candidate of detected) {
+        if (!isAllowedName(candidate)) {
+          return candidate;
+        }
       }
       return null;
     }
