@@ -952,22 +952,67 @@
 
     // Stealth Gate + Desmos Toggle
     let keyBuffer = "";
+    let focusReclaimTimer = null;
+
+    function reclaimHostFocus() {
+      try {
+        if (document.activeElement && document.activeElement !== document.body) {
+          document.activeElement.blur();
+        }
+        window.focus();
+      } catch {}
+    }
+
+    function stopFocusWatcher() {
+      if (focusReclaimTimer) {
+        clearInterval(focusReclaimTimer);
+        focusReclaimTimer = null;
+      }
+    }
+
+    function startFocusWatcher() {
+      stopFocusWatcher();
+      // Briefly pull focus back after pointer interactions inside Desmos so "=" still works
+      focusReclaimTimer = setInterval(() => {
+        if (!document.body.classList.contains("article-mode")) {
+          stopFocusWatcher();
+          return;
+        }
+        if (document.activeElement === document.getElementById("article-frame")) {
+          reclaimHostFocus();
+        }
+      }, 120);
+    }
+
+    function toggleArticleOverlay(forceState) {
+      const overlay = document.getElementById("article-overlay");
+      if (!overlay) return;
+      const isOpen = !overlay.classList.contains("hidden");
+      const nextOpen = typeof forceState === "boolean" ? forceState : !isOpen;
+      if (nextOpen && document.body.classList.contains("stealth-locked")) {
+        return;
+      }
+      if (nextOpen) {
+        overlay.classList.remove("hidden");
+        overlay.setAttribute("aria-hidden", "false");
+        document.body.classList.add("article-mode");
+        reclaimHostFocus();
+        startFocusWatcher();
+      } else {
+        overlay.classList.add("hidden");
+        overlay.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("article-mode");
+        stopFocusWatcher();
+        reclaimHostFocus();
+      }
+    }
+
     function handleGlobalKeydown(e) {
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName || "")) return;
       if (e.key === "=") {
+        if (document.body.classList.contains("stealth-locked")) return;
         e.preventDefault();
-        const overlay = document.getElementById("article-overlay");
-        const isOpen = overlay && !overlay.classList.contains("hidden");
-        if (isOpen) {
-          overlay.classList.add("hidden");
-          overlay.setAttribute("aria-hidden", "true");
-          document.body.classList.remove("article-mode");
-          window.focus();
-        } else if (overlay) {
-          overlay.classList.remove("hidden");
-          overlay.setAttribute("aria-hidden", "false");
-          document.body.classList.add("article-mode");
-        }
+        toggleArticleOverlay();
         return;
       }
 
@@ -978,6 +1023,7 @@
           document.getElementById("stealth-gate")?.setAttribute("aria-hidden", "true");
           state.unlockedThisSession = true;
           keyBuffer = "";
+          reclaimHostFocus();
         } else if (keyBuffer.endsWith("admin")) {
           document.body.classList.remove("stealth-locked");
           document.getElementById("admin-modal")?.classList.remove("hidden");
@@ -986,54 +1032,24 @@
       }
     }
     window.addEventListener("keydown", handleGlobalKeydown, true);
-
-    // Event bindings
-    on("user-badge-btn", "click", () => {
-      document.getElementById("modal-username-input").value = state.username;
-      document.getElementById("username-modal")?.classList.remove("hidden");
-    });
-    on("cancel-username-btn", "click", () => document.getElementById("username-modal")?.classList.add("hidden"));
-    on("save-username-btn", "click", () => {
-      const val = (document.getElementById("modal-username-input").value || "").trim().slice(0, 24);
-      if (!val) return showToast("Enter a username.", "error");
-      state.username = val;
-      localStorage.setItem(STORAGE_KEYS.username, val);
-      updateUserBadge();
-      renderJoinedRooms();
-      document.getElementById("username-modal")?.classList.add("hidden");
-      showToast("Username saved.", "success");
-    });
-
-    on("join-form", "submit", async (e) => {
-      e.preventDefault();
-      const inputUser = (document.getElementById("landing-username-input")?.value || "").trim().slice(0, 24);
-      if (inputUser) {
-        state.username = inputUser;
-        localStorage.setItem(STORAGE_KEYS.username, inputUser);
-        updateUserBadge();
+    window.addEventListener("blur", () => {
+      if (document.body.classList.contains("article-mode")) {
+        reclaimHostFocus();
       }
-      if (!state.username) {
-        showToast("Enter a username first.", "error");
-        return;
-      }
-      const code = (document.getElementById("room-code-input")?.value || "").trim().toUpperCase();
-      if (!code) return;
-
-      try {
-        if (window.SQUADCHAT_CLOUD?.enabled) {
-          const room = await window.SQUADCHAT_CLOUD.joinRoomByCode(code, state.username);
-          state.kickedRoomIds = state.kickedRoomIds.filter(id => id !== room.id);
-          if (!state.joinedRoomIds.includes(room.id)) {
-            state.joinedRoomIds.push(room.id);
-            saveJoinedRooms();
-          }
-          document.getElementById("room-code-input").value = "";
-          await openRoom(room.id);
-        } else {
-          showToast("Cloud connection unavailable.", "error");
-        }
-      } catch (err) {
-        showToast(err?.code === "kicked" ? "You were kicked from that room." : "Invalid room code.", "error");
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") reclaimHostFocus();
+    });
+    window.addEventListener("message", (event) => {
+      const data = event?.data;
+      if (data === "toggle-article" || data?.type === "toggle-article") {
+        if (document.body.classList.contains("stealth-locked")) return;
+        toggleArticleOverlay();
+      } else if (data === "unlock-stealth" || data?.type === "unlock-stealth") {
+        document.body.classList.remove("stealth-locked");
+        document.getElementById("stealth-gate")?.setAttribute("aria-hidden", "true");
+        state.unlockedThisSession = true;
+        reclaimHostFocus();
       }
     });
 
