@@ -25,7 +25,7 @@ messagingSenderId: "896586919810",
 
 appId: "1:896586919810:web:cc48b9aee269846575a99b"
     };
-  </script>
+ </script>
   <style>
     body {
       font-family: "Inter", system-ui, -apple-system, sans-serif;
@@ -349,22 +349,7 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
         }
 
         async function ensureSeededRooms() {
-          const snap = await getDocs(collection(db, "rooms"));
-          if (!snap.empty) return;
-          const defaults = [
-            { id: "room-study", name: "Study Hall", code: "STUDY1", icon: "book", color: "#172554", members: [] },
-            { id: "room-game", name: "Arcade Lounge", code: "GAME24", icon: "gamepad", color: "#312e81", members: [] }
-          ];
-          for (const r of defaults) {
-            await setDoc(doc(db, "rooms", r.id), {
-              name: r.name,
-              code: r.code,
-              icon: r.icon,
-              color: r.color,
-              members: r.members,
-              createdAt: serverTimestamp()
-            }, { merge: true });
-          }
+          // Intentionally empty: start with zero default rooms
         }
 
         window.SQUADCHAT_CLOUD = {
@@ -562,20 +547,11 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
       sparkles: "✨"
     };
 
-    function getRoomIconGlyph(iconKey) {
-      return ROOM_ICONS[iconKey] || "👥";
-    }
-
-    // Local fallback helpers for offline/demo mode
     function seedLocalRoomsIfEmpty() {
       const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.localRooms) || "null");
-      if (Array.isArray(existing) && existing.length > 0) return existing;
-      const seeded = [
-        { id: "room-study", name: "Study Hall", code: "STUDY1", icon: "book", color: "#172554", members: ["Alex", "Sam"] },
-        { id: "room-game", name: "Arcade Lounge", code: "GAME24", icon: "gamepad", color: "#312e81", members: ["Riley"] }
-      ];
-      localStorage.setItem(STORAGE_KEYS.localRooms, JSON.stringify(seeded));
-      return seeded;
+      if (Array.isArray(existing)) return existing;
+      localStorage.setItem(STORAGE_KEYS.localRooms, JSON.stringify([]));
+      return [];
     }
 
     function getLocalRooms() {
@@ -595,6 +571,10 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
       const map = JSON.parse(localStorage.getItem(STORAGE_KEYS.localMessages) || "{}");
       map[roomId] = msgs;
       localStorage.setItem(STORAGE_KEYS.localMessages, JSON.stringify(map));
+    }
+
+    function getRoomIconGlyph(iconKey) {
+      return ROOM_ICONS[iconKey] || "👥";
     }
 
     // Require typing "open" on every fresh page load
@@ -618,14 +598,14 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
       });
     })();
 
-    // Secret combo: type "admin" outside inputs to reveal the Admin button
-    (function initAdminRevealCombo() {
+    // Reveal Admin button only after typing "admin" outside of inputs
+    (function initAdminKeyCombo() {
       let buffer = "";
       window.addEventListener("keydown", (e) => {
         if (!state.unlockedThisSession) return;
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
-        if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
+        if (tag === "input" || tag === "textarea" || tag === "select") return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.key === "Backspace") {
           buffer = buffer.slice(0, -1);
           return;
@@ -633,12 +613,8 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
         if (e.key.length !== 1) return;
         buffer = (buffer + e.key.toLowerCase()).slice(-5);
         if (buffer === "admin") {
-          buffer = "";
-          const btn = document.getElementById("admin-open-btn");
-          if (btn && btn.classList.contains("hidden")) {
-            btn.classList.remove("hidden");
-            showToast("Admin button revealed.", "info");
-          }
+          const adminBtn = document.getElementById("admin-open-btn");
+          if (adminBtn) adminBtn.classList.remove("hidden");
         }
       });
     })();
