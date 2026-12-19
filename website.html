@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Site not found · GitHub Pages</title>
+  <title>SquadChat — Live Free Firestore</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/compromise@14.14.3/builds/compromise.min.js"></script>
+  <script src="https://unpkg.com/leo-profanity@1.8.0/index.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -476,7 +477,7 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
 
         const pill = document.getElementById("mode-pill");
         if (pill) {
-          pill.textContent = "";
+          pill.textContent = "Live Free Firestore";
           pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
         }
         ensureSeededRooms()
@@ -521,11 +522,10 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
       localMessages: "squadchat_local_messages_v1"
     };
 
-    const PROFANITY_TABLE = [
-      "badword", "curse", "swear", "hate", "threat", "stupid", "idiot",
-      "fuck", "shit", "bitch", "asshole", "dick", "pussy", "slut", "whore",
-      "nigger", "faggot", "kys", "kill yourself"
-    ];
+    const profanityFilter = window["leo-profanity"] || window.leoProfanity || null;
+    if (profanityFilter && typeof profanityFilter.loadDictionary === "function") {
+      profanityFilter.loadDictionary("en");
+    }
 
     const state = {
       username: (localStorage.getItem(STORAGE_KEYS.username) || "").trim(),
@@ -648,19 +648,21 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
     }
 
     function containsProfanity(message) {
-      const cleaned = normalizeForModeration(message);
+      const raw = String(message || "");
+      const cleaned = normalizeForModeration(raw);
       const squished = cleaned.replace(/\s+/g, "");
       const singleLetter = squished.replace(/(.)\1+/g, "$1");
-      return PROFANITY_TABLE.some((rawWord) => {
-        const word = normalizeForModeration(rawWord);
-        const wordNoSpaces = word.replace(/\s+/g, "");
-        const wordSingle = wordNoSpaces.replace(/(.)\1+/g, "$1");
-        return (
-          (word && cleaned.includes(word)) ||
-          (wordNoSpaces && squished.includes(wordNoSpaces)) ||
-          (wordSingle && singleLetter.includes(wordSingle))
-        );
-      });
+      if (profanityFilter && typeof profanityFilter.check === "function") {
+        if (
+          profanityFilter.check(raw) ||
+          profanityFilter.check(cleaned) ||
+          profanityFilter.check(squished) ||
+          profanityFilter.check(singleLetter)
+        ) {
+          return true;
+        }
+      }
+      return false;
     }
 
     function containsNonMemberName(text, members = []) {
@@ -1210,13 +1212,13 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
       const pill = document.getElementById("mode-pill");
       if (!pill || pill.textContent.trim() !== "Connecting...") return;
       if (window.SQUADCHAT_CLOUD?.enabled) {
-        pill.textContent = "ACTIVE";
+        pill.textContent = "Live Free Firestore";
         pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
       } else if (!String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
         pill.textContent = "Local Demo Mode";
         pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300";
       } else {
-        pill.textContent = "Add Key";
+        pill.textContent = "Add Firebase Key";
         pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300";
       }
     }, 1500);
