@@ -114,7 +114,7 @@
       <div class="flex-1 flex flex-col min-w-0">
         <div id="messages-container" class="flex-1 overflow-y-auto custom-scroll px-4 py-4 space-y-4"></div>
         <div id="moderation-warning" class="hidden mx-4 mb-2 px-3.5 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs font-medium flex items-center justify-between">
-          <span>Message blocked.</span>
+          <span id="moderation-warning-text">Message blocked.</span>
           <button type="button" onclick="document.getElementById('moderation-warning').classList.add('hidden')">&times;</button>
         </div>
         <div id="emoji-picker" class="hidden mx-4 mb-2 p-2.5 rounded-2xl bg-slate-900 border border-slate-700 flex flex-wrap gap-1.5 max-w-sm"></div>
@@ -214,55 +214,59 @@
   <script type="module">
     const cfg = window.SQUADCHAT_FIREBASE_CONFIG || {};
     if (cfg.apiKey && cfg.projectId) {
-      const [{ initializeApp }, { getFirestore, doc, getDoc, collection, query, orderBy, onSnapshot }, { getFunctions, httpsCallable }] = await Promise.all([
-        import("https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js"),
-        import("https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js"),
-        import("https://www.gstatic.com/firebasejs/11.0.0/firebase-functions.js")
-      ]);
-      const app = initializeApp(cfg);
-      const db = getFirestore(app);
-      const functions = getFunctions(app);
+      try {
+        const [{ initializeApp }, { getFirestore, doc, getDoc, collection, query, orderBy, onSnapshot }, { getFunctions, httpsCallable }] = await Promise.all([
+          import("https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js"),
+          import("https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js"),
+          import("https://www.gstatic.com/firebasejs/11.0.0/firebase-functions.js")
+        ]);
+        const app = initializeApp(cfg);
+        const db = getFirestore(app);
+        const functions = getFunctions(app);
 
-      let msgUnsub = null;
-      let roomUnsub = null;
+        let msgUnsub = null;
+        let roomUnsub = null;
 
-      window.SQUADCHAT_CLOUD = {
-        enabled: true,
-        verifyAdmin: (phrase) => httpsCallable(functions, "verifyAdmin")({ phrase }).then(r => r.data),
-        listRoomsAdmin: (phrase) => httpsCallable(functions, "listRoomsAdmin")({ phrase }).then(r => r.data.rooms || []),
-        upsertRoomAdmin: (payload) => httpsCallable(functions, "upsertRoomAdmin")(payload).then(r => r.data),
-        deleteRoomAdmin: (phrase, roomId) => httpsCallable(functions, "deleteRoomAdmin")({ phrase, roomId }),
-        removeMemberAdmin: (phrase, roomId, memberName) => httpsCallable(functions, "removeMemberAdmin")({ phrase, roomId, memberName }),
-        joinRoomByCode: (code, username) => httpsCallable(functions, "joinRoomByCode")({ code, username }).then(r => r.data.room),
-        leaveRoom: (roomId, username) => httpsCallable(functions, "leaveRoom")({ roomId, username }),
-        sendMessage: (roomId, username, text) => httpsCallable(functions, "sendMessage")({ roomId, username, text }),
-        fetchRoomOnce: async (roomId) => {
-          const snap = await getDoc(doc(db, "rooms", roomId));
-          return snap.exists() ? { id: snap.id, ...snap.data() } : null;
-        },
-        subscribeRoom: (roomId, onRoom, onMessages) => {
-          if (msgUnsub) { msgUnsub(); msgUnsub = null; }
-          if (roomUnsub) { roomUnsub(); roomUnsub = null; }
-          roomUnsub = onSnapshot(doc(db, "rooms", roomId), (snap) => {
-            if (snap.exists()) onRoom({ id: snap.id, ...snap.data() });
-          });
-          const q = query(collection(db, "rooms", roomId, "messages"), orderBy("createdAt"));
-          msgUnsub = onSnapshot(q, (snap) => {
-            onMessages(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-          });
-        },
-        unsubscribeRoom: () => {
-          if (msgUnsub) { msgUnsub(); msgUnsub = null; }
-          if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+        window.SQUADCHAT_CLOUD = {
+          enabled: true,
+          verifyAdmin: (phrase) => httpsCallable(functions, "verifyAdmin")({ phrase }).then(r => r.data),
+          listRoomsAdmin: (phrase) => httpsCallable(functions, "listRoomsAdmin")({ phrase }).then(r => r.data.rooms || []),
+          upsertRoomAdmin: (payload) => httpsCallable(functions, "upsertRoomAdmin")(payload).then(r => r.data),
+          deleteRoomAdmin: (phrase, roomId) => httpsCallable(functions, "deleteRoomAdmin")({ phrase, roomId }),
+          removeMemberAdmin: (phrase, roomId, memberName) => httpsCallable(functions, "removeMemberAdmin")({ phrase, roomId, memberName }),
+          joinRoomByCode: (code, username) => httpsCallable(functions, "joinRoomByCode")({ code, username }).then(r => r.data.room),
+          leaveRoom: (roomId, username) => httpsCallable(functions, "leaveRoom")({ roomId, username }),
+          sendMessage: (roomId, username, text) => httpsCallable(functions, "sendMessage")({ roomId, username, text }),
+          fetchRoomOnce: async (roomId) => {
+            const snap = await getDoc(doc(db, "rooms", roomId));
+            return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+          },
+          subscribeRoom: (roomId, onRoom, onMessages) => {
+            if (msgUnsub) { msgUnsub(); msgUnsub = null; }
+            if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+            roomUnsub = onSnapshot(doc(db, "rooms", roomId), (snap) => {
+              if (snap.exists()) onRoom({ id: snap.id, ...snap.data() });
+            }, () => {});
+            const q = query(collection(db, "rooms", roomId, "messages"), orderBy("createdAt"));
+            msgUnsub = onSnapshot(q, (snap) => {
+              onMessages(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+            }, () => {});
+          },
+          unsubscribeRoom: () => {
+            if (msgUnsub) { msgUnsub(); msgUnsub = null; }
+            if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+          }
+        };
+
+        const pill = document.getElementById("mode-pill");
+        if (pill) {
+          pill.textContent = "Live Firebase";
+          pill.className = "px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
         }
-      };
-
-      const pill = document.getElementById("mode-pill");
-      if (pill) {
-        pill.textContent = "Live Firebase";
-        pill.className = "px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
+        if (typeof window.onFirebaseReady === "function") window.onFirebaseReady();
+      } catch {
+        // Fallback to local demo mode if SDK fails to load
       }
-      if (typeof window.onFirebaseReady === "function") window.onFirebaseReady();
     }
   </script>
 
@@ -270,8 +274,6 @@
     const STORAGE_KEY = 'squadchat_state_v3';
     const MESSAGE_COOLDOWN_MS = 1000;
     const PROFANITY_TABLE = ['badword','curse','swear','hate','threat','stupid','idiot','fuck','shit','bitch','asshole','dick','pussy','slut','whore','nigger','faggot','kys','kill yourself'];
-    const GLOBAL_HUMAN_NAMES = new Set(['ahmed','davit','matan','alex','maya','jordan','leo','sam','liam','noah','olivia','emma','sofia','omar','fatima','arjun','priya','hiroshi','sakura','mateo','chidi','amara','ivan','anna','lukas','zoe','lucas','mia']);
-    const COMMON_WORD_EXCEPTIONS = new Set(['will','may','march','april','june','july','mark','grant','chase','grace','hope','faith','joy','love','bill','bob','rob','pat','art','sam','max','lee','ray','jay','kay','ann','eve','sky','star','rain','dawn','rose','lily','jade','ruby','hunter','mason','carter','taylor','riley','jordan','angel','summer','winter','spring','sunny','buddy','king','queen','west','east','north','south','brown','green','black','white','gray','grey']);
     const CLEAR_SCHEDULE_MINUTES = [460,505,550,595,640,685,730,775,820,865];
     const ROOM_ICONS = {
       people: { label: 'People', svg: '👥' },
@@ -323,11 +325,23 @@
     let editorColor = '#172554';
     let adminPhraseSession = '';
     let adminRoomsCache = [];
+    let cloudAvailable = true;
     let lastMessageSentAt = 0;
     let lastSentNormalizedMessage = null;
     let cooldownTimer = null;
 
-    function isCloud() { return !!(window.SQUADCHAT_CLOUD && window.SQUADCHAT_CLOUD.enabled); }
+    function isCloud() { return !!(window.SQUADCHAT_CLOUD && window.SQUADCHAT_CLOUD.enabled && cloudAvailable); }
+    function isBackendMissingError(err) {
+      const code = String(err?.code || '').toLowerCase();
+      return (
+        code.includes('not-found') ||
+        code.includes('unimplemented') ||
+        code.includes('unavailable') ||
+        code.includes('internal') ||
+        code.includes('cors') ||
+        code.includes('failed-precondition') && String(err?.message || '').toLowerCase().includes('function')
+      );
+    }
     function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
     function escapeHTML(str) { return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function getInitials(name) { return (name || '?').trim().slice(0, 2).toUpperCase(); }
@@ -344,6 +358,14 @@
       return code;
     }
     function copyText(text, msg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      } catch {}
       navigator.clipboard?.writeText(text).catch(() => {});
       showToast(msg || 'Copied!');
     }
@@ -354,6 +376,35 @@
       d.textContent = message;
       c.appendChild(d);
       setTimeout(() => d.remove(), 3000);
+    }
+
+    function normalizeForModeration(text) {
+      return String(text || '')
+        .toLowerCase()
+        .replace(/[@4]/g, 'a')
+        .replace(/3/g, 'e')
+        .replace(/[!1|]/g, 'i')
+        .replace(/0/g, 'o')
+        .replace(/[$5]/g, 's')
+        .replace(/7/g, 't')
+        .replace(/\*/g, '')
+        .replace(/[^a-z\s]/g, '')
+        .replace(/(.)\1{2,}/g, '$1$1');
+    }
+    function containsProfanity(message) {
+      const cleaned = normalizeForModeration(message);
+      const squished = cleaned.replace(/\s+/g, '');
+      const singleLetter = squished.replace(/(.)\1+/g, '$1');
+      return PROFANITY_TABLE.some((rawWord) => {
+        const word = normalizeForModeration(rawWord);
+        const wordNoSpaces = word.replace(/\s+/g, '');
+        const wordSingle = wordNoSpaces.replace(/(.)\1+/g, '$1');
+        return (
+          (word && cleaned.includes(word)) ||
+          (wordNoSpaces && squished.includes(wordNoSpaces)) ||
+          (wordSingle && singleLetter.includes(wordSingle))
+        );
+      });
     }
 
     function formatMinutesLabel(m) {
@@ -467,11 +518,20 @@
             adminPhraseSession = raw;
             adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(raw);
             showView('admin');
-          } catch { errText.textContent = 'Invalid admin phrase.'; errBox.classList.remove('hidden'); }
-        } else {
-          adminPhraseSession = raw;
-          showView('admin');
+            return;
+          } catch (err) {
+            if (isBackendMissingError(err)) {
+              cloudAvailable = false;
+              showToast('Cloud Functions not deployed yet — using local admin mode', 'error');
+            } else {
+              errText.textContent = 'Invalid admin phrase.';
+              errBox.classList.remove('hidden');
+              return;
+            }
+          }
         }
+        adminPhraseSession = raw;
+        showView('admin');
         return;
       }
 
@@ -486,8 +546,17 @@
           saveState();
           if (!state.username) openUsernameModal(room.id, false);
           else openRoom(room.id);
-        } catch { errText.textContent = 'Invalid room code.'; errBox.classList.remove('hidden'); }
-        return;
+          return;
+        } catch (err) {
+          if (isBackendMissingError(err)) {
+            cloudAvailable = false;
+            showToast('Cloud Functions not deployed yet — checking local rooms', 'error');
+          } else {
+            errText.textContent = 'Invalid room code.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+        }
       }
 
       const room = state.rooms.find(r => r.code.toUpperCase() === raw.toUpperCase());
@@ -527,8 +596,8 @@
       if (isCloud() && state.username) window.SQUADCHAT_CLOUD.leaveRoom(roomId, state.username).catch(() => {});
       saveState(); renderLanding(); showToast('Left room');
     }
-    function backToHomeKeepRoom() { activeRoomId = null; if (isCloud()) window.SQUADCHAT_CLOUD.unsubscribeRoom(); showView('landing'); }
-    function exitChatRoom() { const id = activeRoomId; activeRoomId = null; if (isCloud()) window.SQUADCHAT_CLOUD.unsubscribeRoom(); if (id) leaveRoomMembership(id); showView('landing'); }
+    function backToHomeKeepRoom() { activeRoomId = null; if (window.SQUADCHAT_CLOUD?.unsubscribeRoom) window.SQUADCHAT_CLOUD.unsubscribeRoom(); showView('landing'); }
+    function exitChatRoom() { const id = activeRoomId; activeRoomId = null; if (window.SQUADCHAT_CLOUD?.unsubscribeRoom) window.SQUADCHAT_CLOUD.unsubscribeRoom(); if (id) leaveRoomMembership(id); showView('landing'); }
     function exitAdmin() { adminPhraseSession = ''; adminRoomsCache = []; showView('landing'); }
     function toggleMembersSidebar() { const s = document.getElementById('members-sidebar'); s.classList.toggle('hidden'); s.classList.toggle('flex'); }
 
@@ -539,194 +608,302 @@
       document.getElementById('chat-view').style.backgroundColor = room.color;
       document.getElementById('chat-room-icon').innerHTML = ROOM_ICONS[room.icon]?.svg || '👥';
       document.getElementById('chat-room-name').textContent = room.name;
-      document.getElementById('chat-member-count').textContent = String((room.members || []).length);
-      renderMembersList(); renderChatMessages(); showView('chat');
+      renderMembers(room);
+      renderChatMessages();
+      showView('chat');
 
       if (isCloud()) {
-        window.SQUADCHAT_CLOUD.subscribeRoom(roomId, (freshRoom) => {
-          const idx = state.rooms.findIndex(x => x.id === roomId);
-          if (idx >= 0) state.rooms[idx] = { ...freshRoom, messages: state.rooms[idx].messages || [] };
-          document.getElementById('chat-room-name').textContent = freshRoom.name;
-          document.getElementById('chat-view').style.backgroundColor = freshRoom.color;
-          renderMembersList();
-        }, (msgs) => {
-          const idx = state.rooms.findIndex(x => x.id === roomId);
-          if (idx >= 0) state.rooms[idx].messages = msgs;
-          renderChatMessages();
-        });
+        window.SQUADCHAT_CLOUD.subscribeRoom(
+          roomId,
+          (freshRoom) => {
+            const idx = state.rooms.findIndex(x => x.id === roomId);
+            if (idx >= 0) {
+              state.rooms[idx] = { ...state.rooms[idx], ...freshRoom, messages: state.rooms[idx].messages || [] };
+              saveState();
+              renderMembers(state.rooms[idx]);
+            }
+          },
+          (msgs) => {
+            const idx = state.rooms.findIndex(x => x.id === roomId);
+            if (idx >= 0) {
+              state.rooms[idx].messages = msgs;
+              saveState();
+              if (activeRoomId === roomId) renderChatMessages();
+            }
+          }
+        );
       }
     }
 
-    function renderMembersList() {
-      const room = state.rooms.find(r => r.id === activeRoomId);
-      if (!room) return;
-      document.getElementById('chat-member-count').textContent = String((room.members || []).length);
-      document.getElementById('members-list').innerHTML = (room.members || []).map(m => `<div class="flex items-center gap-2 px-2 py-1.5 rounded-lg text-sm text-slate-200"><span class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white" style="background:${getAvatarColor(m)}">${getInitials(m)}</span><span class="truncate">${escapeHTML(m)}</span></div>`).join('');
+    function renderMembers(room) {
+      const members = room.members || [];
+      document.getElementById('chat-member-count').textContent = members.length;
+      document.getElementById('members-list').innerHTML = members.map(m => `
+        <div class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/5 text-sm text-slate-100">
+          <span class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0" style="background:${getAvatarColor(m)}">${getInitials(m)}</span>
+          <span class="truncate">${escapeHTML(m)}</span>
+        </div>
+      `).join('');
     }
 
     function renderChatMessages() {
       const room = state.rooms.find(r => r.id === activeRoomId);
-      const c = document.getElementById('messages-container');
+      const container = document.getElementById('messages-container');
       if (!room) return;
-      if (!room.messages.length) { c.innerHTML = `<div class="h-full flex items-center justify-center text-sm text-slate-300/80">No messages yet.</div>`; return; }
-      c.innerHTML = room.messages.map(msg => `<div class="flex items-start gap-3"><div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0" style="background:${getAvatarColor(msg.username)}">${getInitials(msg.username)}</div><div class="min-w-0 flex-1"><div class="flex items-baseline gap-2"><span class="font-semibold text-white text-sm">${escapeHTML(msg.username)}</span><span class="text-[11px] text-slate-300/70">${escapeHTML(msg.time || '')}</span></div><p class="text-slate-100 text-sm break-words mt-0.5">${escapeHTML(msg.text)}</p></div></div>`).join('');
-      c.scrollTop = c.scrollHeight;
+      const msgs = room.messages || [];
+      if (!msgs.length) {
+        container.innerHTML = `<div class="text-center text-slate-300/70 text-sm py-12">No messages yet. Say hi!</div>`;
+        return;
+      }
+      container.innerHTML = msgs.map(m => {
+        const isMe = state.username && m.username === state.username;
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+            <div class="flex items-center gap-2 mb-1 px-1">
+              <span class="text-xs font-semibold text-slate-200">${escapeHTML(m.username || 'Member')}</span>
+              <span class="text-[10px] text-slate-300/70">${escapeHTML(m.time || '')}</span>
+            </div>
+            <div class="max-w-[80%] px-4 py-2.5 rounded-2xl text-sm ${isMe ? 'bg-indigo-600 text-white' : 'bg-slate-900/90 text-slate-100 border border-white/10'}">${escapeHTML(m.text)}</div>
+          </div>
+        `;
+      }).join('');
+      container.scrollTop = container.scrollHeight;
     }
 
     function toggleEmojiPicker() {
-      const p = document.getElementById('emoji-picker');
-      if (!p.innerHTML) p.innerHTML = EMOJIS.map(e => `<button type="button" onclick="document.getElementById('chat-message-input').value+='${e}'" class="w-9 h-9 rounded-xl hover:bg-white/10 text-lg">${e}</button>`).join('');
-      p.classList.toggle('hidden');
-    }
-
-    function normalizeForModeration(t) {
-      return t.toLowerCase().replace(/[@4]/g,'a').replace(/3/g,'e').replace(/[!1|]/g,'i').replace(/0/g,'o').replace(/[$5]/g,'s').replace(/7/g,'t').replace(/\*/g,'').replace(/[^a-z\s]/g,'').replace(/(.)\1{2,}/g,'$1$1');
-    }
-    function containsProfanity(msg) {
-      const cleaned = normalizeForModeration(msg), squished = cleaned.replace(/\s+/g,''), single = squished.replace(/(.)\1+/g,'$1');
-      return PROFANITY_TABLE.some(w => { const nw = normalizeForModeration(w), ws = nw.replace(/\s+/g,''), w1 = ws.replace(/(.)\1+/g,'$1'); return (nw && cleaned.includes(nw)) || (ws && squished.includes(ws)) || (w1 && single.includes(w1)); });
-    }
-    function containsNonMemberHumanName(msg, room) {
-      const allowed = new Set([...(room.members || []), state.username].filter(Boolean).map(x => x.toLowerCase()));
-      const check = (raw) => {
-        const t = String(raw || '').toLowerCase().replace(/[^a-zà-öø-ÿ'-]/g,'');
-        if (!t || t.length < 2 || allowed.has(t) || COMMON_WORD_EXCEPTIONS.has(t)) return null;
-        return GLOBAL_HUMAN_NAMES.has(t) ? raw : null;
-      };
-      if (typeof window.nlp === 'function') {
-        for (const p of window.nlp(msg).people().out('array')) {
-          for (const part of String(p).split(/\s+/)) { const hit = check(part); if (hit) return hit; }
-        }
+      const picker = document.getElementById('emoji-picker');
+      if (!picker.innerHTML) {
+        picker.innerHTML = EMOJIS.map(e => `<button type="button" onclick="insertEmoji('${e}')" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center text-lg">${e}</button>`).join('');
       }
-      for (const tok of msg.split(/\s+/)) { const hit = check(tok); if (hit) return hit; }
-      return null;
+      picker.classList.toggle('hidden');
     }
-
-    function updateSendCooldownUI() {
-      const btn = document.getElementById('chat-send-btn');
-      const rem = MESSAGE_COOLDOWN_MS - (Date.now() - lastMessageSentAt);
-      if (rem > 0) { btn.disabled = true; btn.textContent = `${(rem/1000).toFixed(1)}s`; }
-      else { btn.disabled = false; btn.textContent = 'Send'; clearInterval(cooldownTimer); cooldownTimer = null; }
+    function insertEmoji(e) {
+      const input = document.getElementById('chat-message-input');
+      input.value += e;
+      input.focus();
     }
-    function startSendCooldown() { lastMessageSentAt = Date.now(); updateSendCooldownUI(); clearInterval(cooldownTimer); cooldownTimer = setInterval(updateSendCooldownUI, 100); }
 
     async function handleSendMessage(e) {
       e.preventDefault();
       const input = document.getElementById('chat-message-input');
       const warn = document.getElementById('moderation-warning');
+      const warnText = document.getElementById('moderation-warning-text');
       const text = input.value.trim();
-      if (!text) return;
-      if (Date.now() - lastMessageSentAt < MESSAGE_COOLDOWN_MS) { updateSendCooldownUI(); return; }
-      const norm = text.toLowerCase().replace(/\s+/g,' ');
-      if (lastSentNormalizedMessage === norm || containsProfanity(text)) {
-        warn.querySelector('span').textContent = 'SPAM DETECTED: MSG BLOCKED';
-        warn.classList.remove('hidden');
-        showToast('SPAM DETECTED: MSG BLOCKED', 'error');
+      if (!text || !activeRoomId) return;
+
+      if (!state.username) {
+        openUsernameModal(activeRoomId, false);
         return;
       }
+
+      const now = Date.now();
+      if (now - lastMessageSentAt < MESSAGE_COOLDOWN_MS) {
+        warnText.textContent = 'Slow down — wait 1 second between messages.';
+        warn.classList.remove('hidden');
+        return;
+      }
+
+      const norm = normalizeForModeration(text);
+      if (norm && norm === lastSentNormalizedMessage) {
+        warnText.textContent = 'Duplicate message blocked.';
+        warn.classList.remove('hidden');
+        return;
+      }
+
+      if (containsProfanity(text)) {
+        warnText.textContent = 'SPAM DETECTED: MSG BLOCKED';
+        warn.classList.remove('hidden');
+        return;
+      }
+
+      warn.classList.add('hidden');
       const room = state.rooms.find(r => r.id === activeRoomId);
       if (!room) return;
-      const blockedName = containsNonMemberHumanName(text, room);
-      if (blockedName) {
-        warn.querySelector('span').textContent = `Message blocked: "${blockedName}" is not in this GC.`;
-        warn.classList.remove('hidden');
-        showToast('NAME DETECTED: MSG BLOCKED', 'error');
-        return;
-      }
-      warn.classList.add('hidden');
-      const sender = state.username || 'Guest';
-      if (isCloud()) {
-        try {
-          await window.SQUADCHAT_CLOUD.sendMessage(room.id, sender, text);
-        } catch (err) {
-          showToast(err?.message || 'Blocked by server', 'error');
-          return;
+
+      const btn = document.getElementById('chat-send-btn');
+      btn.disabled = true;
+
+      try {
+        if (isCloud()) {
+          await window.SQUADCHAT_CLOUD.sendMessage(room.id, state.username, text);
+        } else {
+          const timeStr = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+          room.messages = room.messages || [];
+          room.messages.push({ id: 'm-' + Date.now(), username: state.username, text, time: timeStr });
+          saveState();
+          renderChatMessages();
         }
-      } else {
-        const time = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-        room.messages.push({ id: 'm-' + Date.now(), username: sender, text, time });
-        saveState();
-        renderChatMessages();
+        lastMessageSentAt = Date.now();
+        lastSentNormalizedMessage = norm;
+        input.value = '';
+        if (cooldownTimer) clearTimeout(cooldownTimer);
+        cooldownTimer = setTimeout(() => { btn.disabled = false; }, MESSAGE_COOLDOWN_MS);
+      } catch (err) {
+        if (isBackendMissingError(err)) {
+          cloudAvailable = false;
+          const timeStr = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+          room.messages = room.messages || [];
+          room.messages.push({ id: 'm-' + Date.now(), username: state.username, text, time: timeStr });
+          saveState();
+          renderChatMessages();
+          input.value = '';
+          showToast('Cloud send unavailable — saved locally', 'error');
+        } else {
+          warnText.textContent = err?.message || 'Message blocked.';
+          warn.classList.remove('hidden');
+        }
+        btn.disabled = false;
       }
-      lastSentNormalizedMessage = norm;
-      input.value = '';
-      document.getElementById('emoji-picker').classList.add('hidden');
-      startSendCooldown();
     }
 
-    async function renderAdmin() {
+    function renderAdmin() {
       const rooms = isCloud() ? adminRoomsCache : state.rooms;
-      document.getElementById('admin-stat-rooms').textContent = String(rooms.length);
-      document.getElementById('admin-stat-members').textContent = String(rooms.reduce((s, r) => s + (r.members || []).length, 0));
-      document.getElementById('admin-rooms-grid').innerHTML = rooms.map(r => `
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2">
+      const totalMembers = rooms.reduce((sum, r) => sum + (r.members || []).length, 0);
+      document.getElementById('admin-stat-rooms').textContent = rooms.length;
+      document.getElementById('admin-stat-members').textContent = totalMembers;
+      const grid = document.getElementById('admin-rooms-grid');
+      if (!rooms.length) {
+        grid.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-slate-400 text-sm">No rooms yet. Click + Create Room.</div>`;
+        return;
+      }
+      grid.innerHTML = rooms.map(r => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg" style="background:${r.color}">${ROOM_ICONS[r.icon]?.svg || '👥'}</div>
+              <div class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0" style="background:${r.color}">${ROOM_ICONS[r.icon]?.svg || '👥'}</div>
               <div class="min-w-0">
                 <div class="font-bold text-white truncate">${escapeHTML(r.name)}</div>
-                <div class="flex items-center gap-2 text-xs"><span class="font-mono text-indigo-300">${escapeHTML(r.code)}</span><button type="button" onclick="copyText('${r.code}','Code copied!')" class="text-slate-400 hover:text-white">Copy</button></div>
+                <div class="text-xs text-indigo-300 font-mono">Code: ${escapeHTML(r.code)}</div>
               </div>
             </div>
-            <div class="flex gap-1.5">
-              <button type="button" onclick="openRoomEditor('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs">Edit</button>
-              <button type="button" onclick="deleteRoom('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 text-xs">Delete</button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="copyText('${escapeHTML(r.code)}', 'Code copied!')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold">Copy</button>
+              <button type="button" onclick="openRoomEditor('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold">Edit</button>
+              <button type="button" onclick="deleteRoom('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-200 text-xs font-semibold">Delete</button>
             </div>
           </div>
-          <div class="flex flex-wrap gap-1.5">${(r.members || []).map(m => `<span class="px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-xs text-slate-200 inline-flex items-center gap-1.5">${escapeHTML(m)}<button type="button" onclick="removeMemberFromRoom('${r.id}','${escapeHTML(m)}')" class="text-slate-500 hover:text-rose-400">&times;</button></span>`).join('')}</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${(r.members || []).length ? (r.members || []).map(m => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-xs text-slate-200">
+                ${escapeHTML(m)}
+                <button type="button" onclick="removeMember('${r.id}', '${escapeHTML(m)}')" class="text-rose-400 hover:text-rose-200">&times;</button>
+              </span>
+            `).join('') : '<span class="text-xs text-slate-500">No members</span>'}
+          </div>
         </div>
       `).join('');
     }
 
-    function openRoomEditor(id) {
-      editingRoomId = id;
+    function openRoomEditor(roomId) {
+      editingRoomId = roomId;
       const rooms = isCloud() ? adminRoomsCache : state.rooms;
-      const r = id ? rooms.find(x => x.id === id) : null;
-      document.getElementById('room-editor-title').textContent = r ? 'Edit Group Chat' : 'Create Group Chat';
-      document.getElementById('editor-room-name').value = r ? r.name : '';
-      document.getElementById('editor-room-code').value = r ? r.code : generateRoomCode();
-      editorIcon = r ? r.icon : 'people';
-      editorColor = r ? r.color : '#172554';
+      const existing = roomId ? rooms.find(r => r.id === roomId) : null;
+      document.getElementById('room-editor-title').textContent = existing ? 'Edit Group Chat' : 'Create Group Chat';
+      document.getElementById('editor-room-name').value = existing?.name || '';
+      document.getElementById('editor-room-code').value = existing?.code || generateRoomCode();
+      editorIcon = existing?.icon || 'people';
+      editorColor = existing?.color || '#172554';
       renderEditorPickers();
       document.getElementById('room-editor-modal').classList.remove('hidden');
     }
     function closeRoomEditor() { document.getElementById('room-editor-modal').classList.add('hidden'); editingRoomId = null; }
     function regenerateEditorCode() { document.getElementById('editor-room-code').value = generateRoomCode(); }
+
     function renderEditorPickers() {
-      document.getElementById('editor-icon-grid').innerHTML = Object.entries(ROOM_ICONS).map(([k, v]) => `<button type="button" onclick="editorIcon='${k}';renderEditorPickers()" class="p-2.5 rounded-xl border flex flex-col items-center ${editorIcon===k?'bg-indigo-600/20 border-indigo-500':'bg-slate-950 border-slate-800'}"><span class="text-lg">${v.svg}</span><span class="text-[10px]">${v.label}</span></button>`).join('');
-      document.getElementById('editor-color-grid').innerHTML = ROOM_COLORS.map(c => `<button type="button" onclick="editorColor='${c.value}';renderEditorPickers()" class="px-3 py-2 rounded-xl border flex items-center gap-2 text-xs ${editorColor===c.value?'border-indigo-400 bg-slate-800':'border-slate-800 bg-slate-950'}"><span class="w-4 h-4 rounded-full" style="background:${c.value}"></span>${c.label}</button>`).join('');
+      document.getElementById('editor-icon-grid').innerHTML = Object.entries(ROOM_ICONS).map(([key, item]) => `
+        <button type="button" onclick="editorIcon='${key}';renderEditorPickers();" class="p-2.5 rounded-xl border text-center text-lg ${editorIcon === key ? 'bg-indigo-600/20 border-indigo-500' : 'bg-slate-950 border-slate-800'}">${item.svg}</button>
+      `).join('');
+      document.getElementById('editor-color-grid').innerHTML = ROOM_COLORS.map(c => `
+        <button type="button" onclick="editorColor='${c.value}';renderEditorPickers();" class="px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 ${editorColor === c.value ? 'border-indigo-400 ring-2 ring-indigo-500/40' : 'border-slate-800'}" style="background:${c.value}">${c.label}</button>
+      `).join('');
     }
+
     async function handleSaveRoom(e) {
       e.preventDefault();
       const name = document.getElementById('editor-room-name').value.trim();
       const code = document.getElementById('editor-room-code').value.trim().toUpperCase();
+      if (!name) return;
+
       if (isCloud()) {
-        await window.SQUADCHAT_CLOUD.upsertRoomAdmin({ phrase: adminPhraseSession, id: editingRoomId, name, code, icon: editorIcon, color: editorColor });
-        adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(adminPhraseSession);
-        showToast('Saved to Firebase!');
-      } else {
-        if (editingRoomId) {
-          const r = state.rooms.find(x => x.id === editingRoomId);
-          if (r) Object.assign(r, { name, code, icon: editorIcon, color: editorColor });
-        } else state.rooms.push({ id: 'r-' + Date.now(), name, code, icon: editorIcon, color: editorColor, members: [], messages: [] });
-        saveState(); showToast('Room saved!');
+        try {
+          await window.SQUADCHAT_CLOUD.upsertRoomAdmin({
+            phrase: adminPhraseSession,
+            id: editingRoomId || undefined,
+            name,
+            code,
+            icon: editorIcon,
+            color: editorColor
+          });
+          adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(adminPhraseSession);
+          closeRoomEditor();
+          renderAdmin();
+          showToast('Room saved');
+          return;
+        } catch (err) {
+          if (!isBackendMissingError(err)) {
+            showToast(err?.message || 'Failed to save room', 'error');
+            return;
+          }
+          cloudAvailable = false;
+        }
       }
-      closeRoomEditor(); renderAdmin();
+
+      if (editingRoomId) {
+        const r = state.rooms.find(x => x.id === editingRoomId);
+        if (r) { r.name = name; r.code = code; r.icon = editorIcon; r.color = editorColor; }
+      } else {
+        state.rooms.push({ id: 'r-' + Date.now(), name, code, icon: editorIcon, color: editorColor, members: [], messages: [] });
+      }
+      saveState();
+      closeRoomEditor();
+      renderAdmin();
+      showToast('Room saved locally');
     }
+
     async function deleteRoom(roomId) {
       if (isCloud()) {
-        await window.SQUADCHAT_CLOUD.deleteRoomAdmin(adminPhraseSession, roomId);
-        adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(adminPhraseSession);
-      } else { state.rooms = state.rooms.filter(r => r.id !== roomId); saveState(); }
+        try {
+          await window.SQUADCHAT_CLOUD.deleteRoomAdmin(adminPhraseSession, roomId);
+          adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(adminPhraseSession);
+          renderAdmin();
+          showToast('Room deleted');
+          return;
+        } catch (err) {
+          if (!isBackendMissingError(err)) {
+            showToast('Delete failed', 'error');
+            return;
+          }
+          cloudAvailable = false;
+        }
+      }
+      state.rooms = state.rooms.filter(r => r.id !== roomId);
       state.joinedRoomIds = state.joinedRoomIds.filter(id => id !== roomId);
-      saveState(); renderAdmin(); showToast('Room deleted');
+      saveState();
+      renderAdmin();
+      showToast('Room deleted');
     }
-    async function removeMemberFromRoom(roomId, memberName) {
+
+    async function removeMember(roomId, memberName) {
       if (isCloud()) {
-        await window.SQUADCHAT_CLOUD.removeMemberAdmin(adminPhraseSession, roomId, memberName);
-        adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(adminPhraseSession);
-      } else { const r = state.rooms.find(x => x.id === roomId); if (r) r.members = r.members.filter(m => m !== memberName); saveState(); }
-      renderAdmin(); showToast(`Removed ${memberName}`);
+        try {
+          await window.SQUADCHAT_CLOUD.removeMemberAdmin(adminPhraseSession, roomId, memberName);
+          adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(adminPhraseSession);
+          renderAdmin();
+          showToast('Member removed');
+          return;
+        } catch (err) {
+          if (!isBackendMissingError(err)) {
+            showToast('Remove failed', 'error');
+            return;
+          }
+          cloudAvailable = false;
+        }
+      }
+      const r = state.rooms.find(x => x.id === roomId);
+      if (r) r.members = (r.members || []).filter(m => m !== memberName);
+      saveState();
+      renderAdmin();
+      showToast('Member removed');
     }
 
     tickSchedule();
