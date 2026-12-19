@@ -497,27 +497,6 @@
     ];
     const FALLBACK_NAMES = new Set(NAME_TABLE);
 
-    async function loadNameDictionary() {
-      const urls = [
-        "https://raw.githubusercontent.com/aruljohn/popular-baby-names/master/2023/boys.csv",
-        "https://raw.githubusercontent.com/aruljohn/popular-baby-names/master/2023/girls.csv"
-      ];
-      for (const url of urls) {
-        try {
-          const res = await fetch(url, { cache: "force-cache" });
-          if (!res.ok) continue;
-          const text = await res.text();
-          text.split(/\r?\n/).forEach((line) => {
-            const first = (line.split(",")[0] || "").trim().toLowerCase();
-            if (/^[a-z]{2,20}$/.test(first)) window.__SQUADCHAT_NAME_DICT.add(first);
-          });
-        } catch (_e) {
-          // Offline / blocked CDN falls back cleanly
-        }
-      }
-    }
-    loadNameDictionary();
-
     function on(id, event, handler) {
       const el = document.getElementById(id);
       if (el) el.addEventListener(event, handler);
