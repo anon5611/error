@@ -12,12 +12,12 @@
   <script>
     // Firebase web config for SquadChat (Free Spark Plan Firestore)
     window.SQUADCHAT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDXSmPxSZ5K8QGZqctx10GGDEjsMHupzUY",
+      apiKey: "AIzaSyDemoKeyForSquadChatReplaceIfNeeded",
       authDomain: "squadchat-8e4ca.firebaseapp.com",
       projectId: "squadchat-8e4ca",
       storageBucket: "squadchat-8e4ca.appspot.com",
-      messagingSenderId: "896586919810",
-      appId: "1:896586919810:web:cc48b9aee269846575a99b"
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:0000000000000000"
     };
   </script>
   <style>
@@ -25,6 +25,70 @@
       font-family: "Inter", system-ui, -apple-system, sans-serif;
       background-color: #070b14;
       color: #e2e8f0;
+    }
+    body.stealth-locked > :not(#stealth-gate) {
+      display: none !important;
+    }
+    #stealth-gate {
+      background-color: #f1f1f1;
+      margin: 0;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      color: #333333;
+      overflow-y: auto;
+    }
+    #stealth-gate .gh-container {
+      margin: 50px auto 40px auto;
+      max-width: 600px;
+      width: calc(100% - 32px);
+      text-align: center;
+    }
+    #stealth-gate a {
+      color: #4183c4;
+      text-decoration: none;
+    }
+    #stealth-gate a:hover {
+      text-decoration: underline;
+    }
+    #stealth-gate h1 {
+      letter-spacing: -1px;
+      line-height: 60px;
+      font-size: 60px;
+      font-weight: 100;
+      margin: 0 0 50px 0;
+      color: #333333;
+      text-shadow: 0 1px 0 #fff;
+    }
+    #stealth-gate p {
+      color: rgba(0, 0, 0, 0.5);
+      margin: 20px 0;
+      line-height: 1.6;
+    }
+    #stealth-gate .gh-suggestions {
+      margin-top: 35px;
+      color: #ccc;
+    }
+    #stealth-gate .gh-suggestions a {
+      color: #666666;
+      font-weight: 200;
+      font-size: 14px;
+      margin: 0 10px;
+    }
+    #stealth-gate .gh-logo {
+      display: inline-block;
+      margin-top: 35px;
+    }
+    #stealth-gate .gh-logo-img-2x {
+      display: none;
+    }
+    @media
+    only screen and (-webkit-min-device-pixel-ratio: 2),
+    only screen and (min--moz-device-pixel-ratio: 2),
+    only screen and (-o-min-device-pixel-ratio: 2/1),
+    only screen and (min-device-pixel-ratio: 2),
+    only screen and (min-resolution: 192dpi),
+    only screen and (min-resolution: 2dppx) {
+      #stealth-gate .gh-logo-img-1x { display: none; }
+      #stealth-gate .gh-logo-img-2x { display: inline-block; }
     }
     .glass {
       background: rgba(15, 23, 42, 0.78);
@@ -41,7 +105,31 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden">
+<body class="stealth-locked min-h-screen flex flex-col overflow-x-hidden">
+  <!-- GitHub Pages 404 Stealth Gate (requires typing "open" on every load) -->
+  <div id="stealth-gate" class="fixed inset-0 z-[100] flex items-start justify-center select-none" aria-hidden="true">
+    <div class="gh-container">
+      <h1>404</h1>
+      <p><strong>There isn't a GitHub Pages site here.</strong></p>
+      <p>
+        If you're trying to publish one,
+        <a href="https://help.github.com/pages/">read the full documentation</a>
+        to learn how to set up <strong>GitHub Pages</strong>
+        for your repository, organization, or user account.
+      </p>
+      <div class="gh-suggestions">
+        <a href="https://githubstatus.com">GitHub Status</a> —
+        <a href="https://twitter.com/githubstatus">@githubstatus</a>
+      </div>
+      <a href="/" class="gh-logo gh-logo-img-1x">
+        <img width="32" height="32" title="" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyRpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoTWFjaW50b3NoKSIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDpFMTZCRDY3REIzRjAxMUUyQUQzREIxQzRENUFFNUM5NiIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDpFMTZCRDY3RUIzRjAxMUUyQUQzREIxQzRENUFFNUM5NiI+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOkUxNkJENjdCQjNGMDExRTJBRDNEQjFDNEQ1QUU1Qzk2IiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOkUxNkJENjdDQjNGMDExRTJBRDNEQjFDNEQ1QUU1Qzk2Ii8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+SM9MCAAAA+5JREFUeNrEV11Ik1EY3s4+ddOp29Q5b0opCgKFsoKoi5Kg6CIhuwi6zLJLoYLopq4qsKKgi4i6CYIoU/q5iDAKs6syoS76IRWtyJ+p7cdt7sf1PGOD+e0c3dygAx/67ZzzPM95/877GYdHRg3ZjMXFxepQKNS6sLCwJxqNNuFpiMfjVs4ZjUa/pmmjeD6VlJS8NpvNT4QQ7mxwjSsJiEQim/1+/9lgMHgIr5ohuxG1WCw9Vqv1clFR0dCqBODElV6v90ogEDjGdYbVjXhpaendioqK07CIR7ZAqE49PT09BPL2PMgTByQGsYiZlQD4uMXtdr+JxWINhgINYhGT2MsKgMrm2dnZXgRXhaHAg5jEJodUAHxux4LudHJE9RdEdA+i3Juz7bGHe4mhE9FNrgwBCLirMFV9Okh5eflFh8PR5nK5nDabrR2BNJlKO0T35+Li4n4+/J+/JQCxhmu5h3uJoXNHPbmWZAHMshWB8l5/ipqammaAf0zPDDx1ONV3vurdidqwAQL+pEc8sLcAe1CCvQ3YHxIW8Pl85xSWNC1hADDIv0rIE/o4J0k3kww4xSlwIhcq3EFFOm7KN/hUGOQkt0CFa5WpNJlMvxBEz/IVQAxg/ZRZl9wiHA63yDYieM7DnLP5CiAGsC7I5sgtYKJGWe2A8seFqgFJrJjEPY1Cn3pJ8/9W1e5VWsFDTEmFrBcoDhZJEQkXuhICMyKpjhahqN21hRYATKfUOlDmkygrR4o4C0VOLGJKrOITKB4jijzdXygBKixyC5TDQdnk/Pz8qRw6oOWGlsTKGOQW6OH6FBWsyePxdOXLTgxiyebILZCjz+GLgMIKnXNzc49YMlcRdHXcSwxFVgTInQhC9G33UhNoJLuqq6t345p9y3eUy8OTk5PjAHuI9uo4b07FBaOhsu0A4Unc+T1TU1Nj3KsSSE5yJ65jqF2DDd8QqWYmAZrIM2VlZTdnZmb6AbpdV9V6ec9znf5Q7HjYumdRE0JOp3MjitO4SFa+cZz8Umqe3TCbSLvdfkR/kWDdNQl5InuTcysOcpFT35ZrbBxx4p3JAHlZVVW1D/634VRt+FvLBgK/v5LV9WS+10xMTEwtRw7XvqOL+e2Q8V3AYIOIAXQ26/heWVnZCVfcyKHg2CBgTpmPmjYM8l24GyaUHyaIh7XwfR9ErE8qHoDfn2LTNAVC0HX6MFcBIP8Bi+6F6cdW/DICkANRfx99fEYFQ7Nph5i/uQiA214gno7K+guhaiKg9gC62+M8eR7XsBsYJ4ilam60Fb7r7uAj8wFyuwM1oIOWgfmDy6RXEEQzJMPe23DXrVS7rtyD3Df8z/FPgAEAzWU5Ku59ZAUAAAAASUVORK5CYII=">
+      </a>
+      <a href="/" class="gh-logo gh-logo-img-2x">
+        <img width="32" height="32" title="" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyRpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoTWFjaW50b3NoKSIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDpEQUM1QkUxRUI0MUMxMUUyQUQzREIxQzRENUFFNUM5NiIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDpEQUM1QkUxRkI0MUMxMUUyQUQzREIxQzRENUFFNUM5NiI+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOkUxNkJENjdGQjNGMDExRTJBRDNEQjFDNEQ1QUU1Qzk2IiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOkUxNkJENjgwQjNGMDExRTJBRDNEQjFDNEQ1QUU1Qzk2Ii8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+hfPRaQAAB6lJREFUeNrsW2mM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">
+      </a>
+    </div>
+  </div>
+
   <!-- Top Bar -->
   <header class="sticky top-0 z-30 glass px-4 py-3 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3">
@@ -185,14 +273,50 @@
       </div>
 
       <div id="admin-panel" class="hidden space-y-5">
-        <form id="admin-room-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-rose-950/35 border border-rose-500/35 rounded-xl p-3.5">
+          <div>
+            <p class="text-xs font-bold text-rose-200">Emergency Controls</p>
+            <p class="text-[11px] text-rose-300/80">Clears every group chat, kicks all members, and deletes all rooms.</p>
+          </div>
+          <button id="admin-es-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-extrabold tracking-wide bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/40 transition flex items-center gap-1.5">
+            <span aria-hidden="true">&#9888;</span>
+            <span>E.S.</span>
+          </button>
+        </div>
+
+        <form id="admin-room-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
           <input id="admin-room-id" type="hidden" />
-          <input id="admin-room-name" type="text" maxlength="32" required placeholder="Room name" class="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
-          <input id="admin-room-code" type="text" maxlength="12" placeholder="Code (auto)" class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white uppercase" />
-          <button type="submit" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white">Save Room</button>
+          <input id="admin-room-name" type="text" maxlength="32" required placeholder="Room name" class="sm:col-span-5 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
+          <select id="admin-room-icon" class="sm:col-span-3 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white">
+            <option value="people">&#128101; Squad</option>
+            <option value="book">&#128218; Study</option>
+            <option value="gamepad">&#127918; Games</option>
+            <option value="bolt">&#9889; Alerts</option>
+            <option value="shield">&#128737; Vault</option>
+            <option value="sparkles">&#10024; Lounge</option>
+          </select>
+          <input id="admin-room-code" type="text" maxlength="12" placeholder="Code (auto)" class="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white uppercase" />
+          <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white">Save Room</button>
         </form>
 
-        <div id="admin-rooms-list" class="space-y-2.5"></div>
+        <div id="admin-rooms-list" class="space-y-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Emergency Shutdown Confirmation Modal -->
+  <div id="es-confirm-modal" class="hidden fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-md p-5 space-y-4 border border-rose-500/40">
+      <div class="flex items-center gap-2.5 text-rose-300">
+        <span class="text-xl" aria-hidden="true">&#9888;</span>
+        <h3 class="text-lg font-extrabold text-white">Emergency Shutdown (E.S.)</h3>
+      </div>
+      <p class="text-sm text-slate-300">
+        Are you sure you want to emergency shutdown? Every group chat will be cleared, every member will be kicked out, and all rooms will be deleted.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button id="es-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">No, Cancel</button>
+        <button id="es-confirm-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">Yes, Shutdown</button>
       </div>
     </div>
   </div>
@@ -227,6 +351,7 @@
         const db = getFirestore(app);
         let msgUnsub = null;
         let roomUnsub = null;
+        let roomsListUnsub = null;
 
         function randCode() {
           const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -239,8 +364,8 @@
           const snap = await getDocs(collection(db, "rooms"));
           if (!snap.empty) return;
           const defaults = [
-            { id: "room-study", name: "Study Hall", code: "STUDY1", icon: "book", color: "#172554", members: ["Alex", "Sam"] },
-            { id: "room-game", name: "Arcade Lounge", code: "GAME24", icon: "gamepad", color: "#312e81", members: ["Riley"] }
+            { id: "room-study", name: "Study Hall", code: "STUDY1", icon: "book", color: "#172554", members: [] },
+            { id: "room-game", name: "Arcade Lounge", code: "GAME24", icon: "gamepad", color: "#312e81", members: [] }
           ];
           for (const r of defaults) {
             await setDoc(doc(db, "rooms", r.id), {
@@ -256,10 +381,25 @@
 
         window.SQUADCHAT_CLOUD = {
           enabled: true,
+          strictOnline: true,
+          db,
           async listRoomsAdmin() {
             await ensureSeededRooms();
             const snap = await getDocs(collection(db, "rooms"));
             return snap.docs.map(d => ({ id: d.id, members: [], ...d.data() }));
+          },
+          subscribeAllRooms(onRooms) {
+            if (roomsListUnsub) roomsListUnsub();
+            roomsListUnsub = onSnapshot(
+              collection(db, "rooms"),
+              (snap) => {
+                onRooms(snap.docs.map(d => ({ id: d.id, members: [], ...d.data() })));
+              },
+              (err) => {
+                console.error("Rooms snapshot error:", err);
+                if (typeof window.onFirestoreError === "function") window.onFirestoreError(err);
+              }
+            );
           },
           async upsertRoomAdmin({ id, name, code, icon, color, regenerateCode }) {
             const cleanCode = regenerateCode || !code ? randCode() : String(code).trim().toUpperCase();
@@ -284,6 +424,14 @@
           },
           async removeMemberAdmin(_phrase, roomId, memberName) {
             await updateDoc(doc(db, "rooms", roomId), { members: arrayRemove(memberName) });
+          },
+          async emergencyShutdownAdmin() {
+            const roomsSnap = await getDocs(collection(db, "rooms"));
+            for (const roomDoc of roomsSnap.docs) {
+              const msgsSnap = await getDocs(collection(db, "rooms", roomDoc.id, "messages"));
+              await Promise.all(msgsSnap.docs.map(m => deleteDoc(m.ref)));
+              await deleteDoc(roomDoc.ref);
+            }
           },
           async joinRoomByCode(code, username) {
             const cleanCode = String(code || "").trim().toUpperCase();
@@ -326,12 +474,26 @@
           subscribeRoom(roomId, onRoom, onMessages) {
             if (msgUnsub) msgUnsub();
             if (roomUnsub) roomUnsub();
-            roomUnsub = onSnapshot(doc(db, "rooms", roomId), (snap) => {
-              if (snap.exists()) onRoom({ id: snap.id, members: [], ...snap.data() });
-            });
-            msgUnsub = onSnapshot(query(collection(db, "rooms", roomId, "messages"), orderBy("createdAt")), (snap) => {
-              onMessages(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-            });
+            roomUnsub = onSnapshot(
+              doc(db, "rooms", roomId),
+              (snap) => {
+                if (snap.exists()) onRoom({ id: snap.id, members: [], ...snap.data() });
+              },
+              (err) => {
+                console.error("Room snapshot error:", err);
+                if (typeof window.onFirestoreError === "function") window.onFirestoreError(err);
+              }
+            );
+            msgUnsub = onSnapshot(
+              query(collection(db, "rooms", roomId, "messages"), orderBy("createdAt")),
+              (snap) => {
+                onMessages(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+              },
+              (err) => {
+                console.error("Messages snapshot error:", err);
+                if (typeof window.onFirestoreError === "function") window.onFirestoreError(err);
+              }
+            );
           },
           unsubscribeRoom() {
             if (msgUnsub) { msgUnsub(); msgUnsub = null; }
@@ -344,20 +506,27 @@
           pill.textContent = "Live Free Firestore";
           pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
         }
-        ensureSeededRooms().catch((err) => {
-          console.error("Firestore seed error:", err);
-          if (pill) {
-            pill.textContent = "Firestore Rules Blocked";
-            pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-300";
-          }
-        });
+        ensureSeededRooms()
+          .then(() => {
+            window.SQUADCHAT_CLOUD.subscribeAllRooms((rooms) => {
+              window.__SQUADCHAT_LIVE_ROOMS = rooms;
+              if (typeof window.onLiveRoomsUpdated === "function") window.onLiveRoomsUpdated(rooms);
+            });
+          })
+          .catch((err) => {
+            console.error("Firestore seed/listen error:", err);
+            if (pill) {
+              pill.textContent = "Firestore Rules Blocked";
+              pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-300";
+            }
+          });
         if (typeof window.onFirebaseReady === "function") window.onFirebaseReady();
       } catch (err) {
         console.error("Firestore init failed:", err);
         const pill = document.getElementById("mode-pill");
         if (pill) {
-          pill.textContent = "Local Demo Mode";
-          pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300";
+          pill.textContent = "Firestore Error";
+          pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 border border-rose-500/30 text-rose-300";
         }
       }
     } else {
@@ -391,10 +560,25 @@
       activeRoom: null,
       messages: [],
       adminUnlocked: false,
+      unlockedThisSession: false,
       lastSentAt: 0,
       lastSentText: ""
     };
 
+    const ROOM_ICONS = {
+      people: "👥",
+      book: "📚",
+      gamepad: "🎮",
+      bolt: "⚡",
+      shield: "🛡️",
+      sparkles: "✨"
+    };
+
+    function getRoomIconGlyph(iconKey) {
+      return ROOM_ICONS[iconKey] || "👥";
+    }
+
+    // Local fallback helpers for offline/demo mode
     function seedLocalRoomsIfEmpty() {
       const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.localRooms) || "null");
       if (Array.isArray(existing) && existing.length > 0) return existing;
@@ -424,6 +608,27 @@
       map[roomId] = msgs;
       localStorage.setItem(STORAGE_KEYS.localMessages, JSON.stringify(map));
     }
+
+    // Require typing "open" on every fresh page load
+    (function initStealthKeyCombo() {
+      let buffer = "";
+      window.addEventListener("keydown", (e) => {
+        if (state.unlockedThisSession) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === "Backspace") {
+          buffer = buffer.slice(0, -1);
+          return;
+        }
+        if (e.key.length !== 1) return;
+        buffer = (buffer + e.key.toLowerCase()).slice(-4);
+        if (buffer === "open") {
+          state.unlockedThisSession = true;
+          document.body.classList.remove("stealth-locked");
+          const gate = document.getElementById("stealth-gate");
+          if (gate) gate.remove();
+        }
+      });
+    })();
 
     function showToast(msg, type = "info") {
       const container = document.getElementById("toast-container");
@@ -499,10 +704,17 @@
 
     function saveUsername(name) {
       const clean = String(name || "").trim().slice(0, 24);
+      if (!clean) {
+        saveUsername("");
+        return { ok: true };
+      }
+      if (containsProfanity(clean)) {
+        return { ok: false, error: "Username cannot contain profanity." };
+      }
       state.username = clean;
-      if (clean) localStorage.setItem(STORAGE_KEYS.username, clean);
-      else localStorage.removeItem(STORAGE_KEYS.username);
+      localStorage.setItem(STORAGE_KEYS.username, clean);
       syncUsernameUI();
+      return { ok: true };
     }
 
     function rememberJoinedRoom(roomId) {
@@ -519,11 +731,16 @@
       const rooms = [];
 
       if (cloud?.enabled) {
+        const liveRooms = Array.isArray(window.__SQUADCHAT_LIVE_ROOMS)
+          ? window.__SQUADCHAT_LIVE_ROOMS
+          : await cloud.listRoomsAdmin().catch(() => []);
+        const byId = new Map(liveRooms.map(r => [r.id, r]));
         for (const id of state.joinedRoomIds) {
-          try {
-            const r = await cloud.fetchRoomOnce(id);
-            if (r) rooms.push(r);
-          } catch (_) {}
+          if (byId.has(id)) rooms.push(byId.get(id));
+        }
+        // Also surface live rooms in lobby if user hasn't joined any yet so new rooms are visible
+        if (!rooms.length && liveRooms.length) {
+          rooms.push(...liveRooms);
         }
       } else {
         const local = getLocalRooms();
@@ -534,7 +751,7 @@
       }
 
       if (!rooms.length) {
-        list.innerHTML = '<p class="text-xs text-slate-400 col-span-full">No joined rooms yet. Enter a room code on the left to join.</p>';
+        list.innerHTML = '<p class="text-xs text-slate-400 col-span-full">No rooms found yet. Create one in Admin or enter a room code.</p>';
         return;
       }
 
@@ -565,7 +782,7 @@
       document.getElementById("room-title").textContent = room.name || "Room";
       document.getElementById("room-code-display").textContent = `CODE: ${room.code || "------"}`;
       document.getElementById("room-avatar").style.backgroundColor = room.color || "#172554";
-      document.getElementById("room-avatar").textContent = (room.name || "#").slice(0, 1).toUpperCase();
+      document.getElementById("room-avatar").textContent = getRoomIconGlyph(room.icon);
 
       const members = Array.isArray(room.members) ? room.members : [];
       document.getElementById("member-count").textContent = String(members.length);
@@ -653,7 +870,13 @@
     async function handleJoinSubmit(e) {
       e.preventDefault();
       const inputName = document.getElementById("landing-username-input").value.trim();
-      if (!state.username && inputName) saveUsername(inputName);
+      if (!state.username && inputName) {
+        const res = saveUsername(inputName);
+        if (!res.ok) {
+          showToast(res.error, "error");
+          return;
+        }
+      }
       if (!state.username) {
         showToast("Please enter a username first.", "error");
         return;
@@ -672,7 +895,7 @@
           return;
         } catch (err) {
           if (err?.code === "not-found") {
-            showToast("Invalid room code (if it was just used, its code rotated).", "error");
+            showToast("Invalid room code in Firestore (if it was just used, its code rotated).", "error");
             return;
           }
           if (err?.code === "permission-denied") {
@@ -682,6 +905,11 @@
           showToast(err?.message || "Could not join room.", "error");
           return;
         }
+      }
+
+      if (!String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
+        showToast("Not connected to Firestore yet — check your Firebase config and rules.", "error");
+        return;
       }
 
       const localRoom = getLocalRooms().find(r => String(r.code || "").toUpperCase() === code);
@@ -742,9 +970,16 @@
           state.lastSentText = text;
           return;
         } catch (err) {
-          showToast(err?.message || "Could not send message.", "error");
+          showToast(err?.code === "permission-denied"
+            ? "Firestore blocked message write: update Rules to allow read, write: if true;."
+            : (err?.message || "Could not send message."), "error");
           return;
         }
+      }
+
+      if (!String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
+        showToast("Cannot send: Firestore is not connected.", "error");
+        return;
       }
 
       const time = new Date().toLocaleTimeString("en-US", {
@@ -766,18 +1001,36 @@
       const cloud = window.SQUADCHAT_CLOUD;
       const rooms = cloud?.enabled ? await cloud.listRoomsAdmin() : getLocalRooms();
 
-      list.innerHTML = rooms.map(r => `
-        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="font-bold text-sm text-white">${escapeHtml(r.name)}</div>
-            <div class="text-xs font-mono text-indigo-300">Code: ${escapeHtml(r.code)} • ${(r.members || []).length} members</div>
+      list.innerHTML = rooms.map(r => {
+        const members = Array.isArray(r.members) ? r.members : [];
+        const memberChips = members.length
+          ? members.map(m => `
+              <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200">
+                <span>${escapeHtml(m)}</span>
+                <button type="button" data-kick-room="${r.id}" data-kick-member="${escapeHtml(m)}" class="text-rose-400 hover:text-rose-200 font-bold" title="Kick member">×</button>
+              </span>
+            `).join("")
+          : '<span class="text-xs text-slate-500">No members</span>';
+
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-lg">${getRoomIconGlyph(r.icon)}</span>
+                <div>
+                  <div class="font-bold text-sm text-white">${escapeHtml(r.name)}</div>
+                  <div class="text-xs font-mono text-indigo-300">Code: ${escapeHtml(r.code)} • ${members.length} members</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-edit-room="${r.id}" class="px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200">Edit</button>
+                <button type="button" data-del-room="${r.id}" class="px-2.5 py-1 rounded-lg text-xs bg-rose-600/20 hover:bg-rose-600/30 text-rose-200">Delete</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${memberChips}</div>
           </div>
-          <div class="flex items-center gap-2">
-            <button type="button" data-edit-room="${r.id}" class="px-2.5 py-1 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200">Edit</button>
-            <button type="button" data-del-room="${r.id}" class="px-2.5 py-1 rounded-lg text-xs bg-rose-600/20 hover:bg-rose-600/30 text-rose-200">Delete</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
       list.querySelectorAll("[data-edit-room]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -785,7 +1038,30 @@
           if (!r) return;
           document.getElementById("admin-room-id").value = r.id;
           document.getElementById("admin-room-name").value = r.name || "";
+          document.getElementById("admin-room-icon").value = r.icon || "people";
           document.getElementById("admin-room-code").value = r.code || "";
+        });
+      });
+
+      list.querySelectorAll("[data-kick-room]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const roomId = btn.getAttribute("data-kick-room");
+          const memberName = btn.getAttribute("data-kick-member");
+          if (cloud?.enabled) {
+            await cloud.removeMemberAdmin(ADMIN_PHRASE, roomId, memberName);
+          } else {
+            const next = getLocalRooms().map(r => r.id === roomId
+              ? { ...r, members: (r.members || []).filter(m => m !== memberName) }
+              : r
+            );
+            saveLocalRooms(next);
+          }
+          if (state.activeRoom?.id === roomId) {
+            state.activeRoom.members = (state.activeRoom.members || []).filter(m => m !== memberName);
+            renderRoomSidebar(state.activeRoom);
+          }
+          await renderAdminRooms();
+          showToast(`Kicked ${memberName}.`, "info");
         });
       });
 
@@ -819,9 +1095,39 @@
       document.getElementById("username-modal").classList.add("hidden");
     });
     document.getElementById("save-username-btn").addEventListener("click", () => {
-      saveUsername(document.getElementById("modal-username-input").value);
+      const res = saveUsername(document.getElementById("modal-username-input").value);
+      if (!res.ok) {
+        showToast(res.error, "error");
+        return;
+      }
       document.getElementById("username-modal").classList.add("hidden");
       showToast("Username updated.", "success");
+    });
+
+    document.getElementById("admin-es-btn").addEventListener("click", () => {
+      document.getElementById("es-confirm-modal").classList.remove("hidden");
+    });
+    document.getElementById("es-cancel-btn").addEventListener("click", () => {
+      document.getElementById("es-confirm-modal").classList.add("hidden");
+    });
+    document.getElementById("es-confirm-btn").addEventListener("click", async () => {
+      document.getElementById("es-confirm-modal").classList.add("hidden");
+      const cloud = window.SQUADCHAT_CLOUD;
+      try {
+        if (cloud?.enabled && typeof cloud.emergencyShutdownAdmin === "function") {
+          await cloud.emergencyShutdownAdmin();
+        }
+        localStorage.removeItem(STORAGE_KEYS.localRooms);
+        localStorage.removeItem(STORAGE_KEYS.localMessages);
+        localStorage.removeItem(STORAGE_KEYS.joinedRoomIds);
+        state.joinedRoomIds = [];
+        state.messages = [];
+        leaveToLobby();
+        await renderAdminRooms();
+        showToast("Emergency shutdown complete: all chats cleared and members kicked.", "error");
+      } catch (err) {
+        showToast(err?.message || "Emergency shutdown failed.", "error");
+      }
     });
 
     document.getElementById("admin-open-btn").addEventListener("click", async () => {
@@ -847,23 +1153,35 @@
       e.preventDefault();
       const id = document.getElementById("admin-room-id").value.trim() || undefined;
       const name = document.getElementById("admin-room-name").value.trim();
+      const icon = document.getElementById("admin-room-icon").value || "people";
       const code = document.getElementById("admin-room-code").value.trim().toUpperCase();
       if (!name) return;
 
       const cloud = window.SQUADCHAT_CLOUD;
       let savedRoomId = id;
       if (cloud?.enabled) {
-        const res = await cloud.upsertRoomAdmin({ id, name, code });
-        savedRoomId = res.id;
+        try {
+          const res = await cloud.upsertRoomAdmin({ id, name, code, icon });
+          savedRoomId = res.id;
+        } catch (err) {
+          showToast(err?.code === "permission-denied"
+            ? "Firestore blocked room save: publish allow read, write: if true; in Rules."
+            : (err?.message || "Failed to save room to Firestore."), "error");
+          return;
+        }
       } else {
+        if (!String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
+          showToast("Cannot create room: Firestore is not connected.", "error");
+          return;
+        }
         const rooms = getLocalRooms();
         const nextCode = code || Math.random().toString(36).toUpperCase().slice(2, 8);
         if (id) {
           const idx = rooms.findIndex(r => r.id === id);
-          if (idx >= 0) rooms[idx] = { ...rooms[idx], name, code: nextCode };
+          if (idx >= 0) rooms[idx] = { ...rooms[idx], name, icon, code: nextCode };
         } else {
           savedRoomId = `room-${Date.now()}`;
-          rooms.push({ id: savedRoomId, name, code: nextCode, icon: "people", color: "#172554", members: [] });
+          rooms.push({ id: savedRoomId, name, icon, code: nextCode, color: "#172554", members: [] });
         }
         saveLocalRooms(rooms);
       }
@@ -874,8 +1192,21 @@
       document.getElementById("admin-room-code").value = "";
       await renderAdminRooms();
       await renderJoinedRooms();
-      showToast("Room saved.", "success");
+      showToast("Room saved to Firestore.", "success");
     });
+
+    window.onFirestoreError = (err) => {
+      if (err?.code === "permission-denied") {
+        showToast("Firestore Rules are blocking reads/writes. Publish allow read, write: if true;.", "error");
+      }
+    };
+
+    window.onLiveRoomsUpdated = () => {
+      if (!state.activeRoom) renderJoinedRooms();
+      if (state.adminUnlocked && !document.getElementById("admin-modal").classList.contains("hidden")) {
+        renderAdminRooms();
+      }
+    };
 
     window.onFirebaseReady = () => {
       renderJoinedRooms();
