@@ -1210,13 +1210,13 @@ appId: "1:896586919810:web:cc48b9aee269846575a99b"
       const pill = document.getElementById("mode-pill");
       if (!pill || pill.textContent.trim() !== "Connecting...") return;
       if (window.SQUADCHAT_CLOUD?.enabled) {
-        pill.textContent = "Live Free Firestore";
+        pill.textContent = "ACTIVE";
         pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
       } else if (!String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
         pill.textContent = "Local Demo Mode";
         pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300";
       } else {
-        pill.textContent = "Add Firebase Key";
+        pill.textContent = "Add Key";
         pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300";
       }
     }, 1500);
