@@ -42,7 +42,7 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
-  <!-- LANDING -->
+  <!-- LANDING VIEW -->
   <div id="landing-view" class="min-h-screen flex flex-col">
     <header class="w-full max-w-5xl mx-auto px-5 py-6 flex items-center justify-between">
       <div class="flex items-center gap-3">
@@ -93,7 +93,7 @@
     </main>
   </div>
 
-  <!-- CHAT -->
+  <!-- CHAT VIEW -->
   <div id="chat-view" class="hidden h-screen flex flex-col overflow-hidden">
     <header class="h-16 px-4 flex items-center justify-between border-b border-white/10 shrink-0">
       <div class="flex items-center gap-3 min-w-0">
@@ -133,7 +133,7 @@
     </div>
   </div>
 
-  <!-- ADMIN -->
+  <!-- ADMIN VIEW -->
   <div id="admin-view" class="hidden min-h-screen bg-slate-950 flex flex-col">
     <header class="border-b border-slate-800 bg-slate-900/70 sticky top-0 z-20">
       <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between">
@@ -210,7 +210,7 @@
 
   <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Firebase SDK (activates automatically when apiKey is set) -->
+  <!-- Firebase SDK (activates automatically when apiKey & projectId are set) -->
   <script type="module">
     const cfg = window.SQUADCHAT_FIREBASE_CONFIG || {};
     if (cfg.apiKey && cfg.projectId) {
@@ -246,11 +246,11 @@
             if (roomUnsub) { roomUnsub(); roomUnsub = null; }
             roomUnsub = onSnapshot(doc(db, "rooms", roomId), (snap) => {
               if (snap.exists()) onRoom({ id: snap.id, ...snap.data() });
-            }, () => {});
+            });
             const q = query(collection(db, "rooms", roomId, "messages"), orderBy("createdAt"));
             msgUnsub = onSnapshot(q, (snap) => {
               onMessages(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-            }, () => {});
+            });
           },
           unsubscribeRoom: () => {
             if (msgUnsub) { msgUnsub(); msgUnsub = null; }
@@ -264,8 +264,8 @@
           pill.className = "px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
         }
         if (typeof window.onFirebaseReady === "function") window.onFirebaseReady();
-      } catch {
-        // Fallback to local demo mode if SDK fails to load
+      } catch (e) {
+        console.warn("Firebase SDK init skipped; running in Local Demo mode.", e);
       }
     }
   </script>
@@ -325,23 +325,11 @@
     let editorColor = '#172554';
     let adminPhraseSession = '';
     let adminRoomsCache = [];
-    let cloudAvailable = true;
     let lastMessageSentAt = 0;
     let lastSentNormalizedMessage = null;
-    let cooldownTimer = null;
+    let usingLocalAdmin = false;
 
-    function isCloud() { return !!(window.SQUADCHAT_CLOUD && window.SQUADCHAT_CLOUD.enabled && cloudAvailable); }
-    function isBackendMissingError(err) {
-      const code = String(err?.code || '').toLowerCase();
-      return (
-        code.includes('not-found') ||
-        code.includes('unimplemented') ||
-        code.includes('unavailable') ||
-        code.includes('internal') ||
-        code.includes('cors') ||
-        code.includes('failed-precondition') && String(err?.message || '').toLowerCase().includes('function')
-      );
-    }
+    function isCloud() { return !!(window.SQUADCHAT_CLOUD && window.SQUADCHAT_CLOUD.enabled); }
     function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
     function escapeHTML(str) { return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function getInitials(name) { return (name || '?').trim().slice(0, 2).toUpperCase(); }
@@ -361,13 +349,16 @@
       try {
         const ta = document.createElement('textarea');
         ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
         document.execCommand('copy');
         ta.remove();
-      } catch {}
-      navigator.clipboard?.writeText(text).catch(() => {});
-      showToast(msg || 'Copied!');
+        showToast(msg || 'Copied!');
+      } catch {
+        showToast('Could not copy', 'error');
+      }
     }
     function showToast(message, type) {
       const c = document.getElementById('toast-container');
@@ -381,29 +372,17 @@
     function normalizeForModeration(text) {
       return String(text || '')
         .toLowerCase()
-        .replace(/[@4]/g, 'a')
-        .replace(/3/g, 'e')
-        .replace(/[!1|]/g, 'i')
-        .replace(/0/g, 'o')
-        .replace(/[$5]/g, 's')
-        .replace(/7/g, 't')
-        .replace(/\*/g, '')
-        .replace(/[^a-z\s]/g, '')
-        .replace(/(.)\1{2,}/g, '$1$1');
+        .replace(/[@4]/g, 'a').replace(/3/g, 'e').replace(/[!1|]/g, 'i')
+        .replace(/0/g, 'o').replace(/[$5]/g, 's').replace(/7/g, 't')
+        .replace(/\*/g, '').replace(/[^a-z\s]/g, '').replace(/(.)\1{2,}/g, '$1$1');
     }
     function containsProfanity(message) {
       const cleaned = normalizeForModeration(message);
       const squished = cleaned.replace(/\s+/g, '');
-      const singleLetter = squished.replace(/(.)\1+/g, '$1');
-      return PROFANITY_TABLE.some((rawWord) => {
-        const word = normalizeForModeration(rawWord);
-        const wordNoSpaces = word.replace(/\s+/g, '');
-        const wordSingle = wordNoSpaces.replace(/(.)\1+/g, '$1');
-        return (
-          (word && cleaned.includes(word)) ||
-          (wordNoSpaces && squished.includes(wordNoSpaces)) ||
-          (wordSingle && singleLetter.includes(wordSingle))
-        );
+      return PROFANITY_TABLE.some(w => {
+        const n = normalizeForModeration(w);
+        const ns = n.replace(/\s+/g, '');
+        return (n && cleaned.includes(n)) || (ns && squished.includes(ns));
       });
     }
 
@@ -471,13 +450,19 @@
     function renderLanding() {
       const badge = document.getElementById('landing-user-badge');
       const uInput = document.getElementById('landing-username-input');
-      if (uInput && document.activeElement !== uInput) uInput.value = state.username || '';
       if (state.username) {
+        if (uInput) uInput.classList.add('hidden');
         badge.classList.remove('hidden'); badge.classList.add('flex');
         document.getElementById('landing-user-name').textContent = state.username;
         const av = document.getElementById('landing-user-avatar');
         av.textContent = getInitials(state.username); av.style.backgroundColor = getAvatarColor(state.username);
-      } else { badge.classList.add('hidden'); badge.classList.remove('flex'); }
+      } else {
+        if (uInput) {
+          uInput.classList.remove('hidden');
+          if (document.activeElement !== uInput) uInput.value = '';
+        }
+        badge.classList.add('hidden'); badge.classList.remove('flex');
+      }
 
       const joined = state.rooms.filter(r => state.joinedRoomIds.includes(r.id));
       document.getElementById('your-chats-count').textContent = joined.length ? `${joined.length} joined` : '';
@@ -506,7 +491,10 @@
       const errBox = document.getElementById('join-error');
       const errText = document.getElementById('join-error-text');
       const raw = cInput.value.trim();
-      if (uInput.value.trim()) { state.username = uInput.value.trim(); saveState(); }
+      if (!state.username && uInput && uInput.value.trim()) {
+        state.username = uInput.value.trim();
+        saveState();
+      }
       if (!raw) { errText.textContent = 'Enter a room code.'; errBox.classList.remove('hidden'); return; }
 
       if (raw === 'Admin#1991') {
@@ -516,22 +504,27 @@
           try {
             await window.SQUADCHAT_CLOUD.verifyAdmin(raw);
             adminPhraseSession = raw;
+            usingLocalAdmin = false;
             adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(raw);
             showView('admin');
-            return;
           } catch (err) {
-            if (isBackendMissingError(err)) {
-              cloudAvailable = false;
-              showToast('Cloud Functions not deployed yet — using local admin mode', 'error');
-            } else {
+            const code = String(err?.code || '');
+            if (code.includes('permission-denied')) {
               errText.textContent = 'Invalid admin phrase.';
               errBox.classList.remove('hidden');
-              return;
+            } else {
+              // Cloud Functions not deployed yet — fall back to local Admin mode
+              adminPhraseSession = raw;
+              usingLocalAdmin = true;
+              showToast('Cloud backend not deployed — opened local Admin mode.');
+              showView('admin');
             }
           }
+        } else {
+          adminPhraseSession = raw;
+          usingLocalAdmin = true;
+          showView('admin');
         }
-        adminPhraseSession = raw;
-        showView('admin');
         return;
       }
 
@@ -548,14 +541,16 @@
           else openRoom(room.id);
           return;
         } catch (err) {
-          if (isBackendMissingError(err)) {
-            cloudAvailable = false;
-            showToast('Cloud Functions not deployed yet — checking local rooms', 'error');
-          } else {
-            errText.textContent = 'Invalid room code.';
+          const localMatch = state.rooms.find(r => r.code.toUpperCase() === raw.toUpperCase());
+          if (!localMatch) {
+            const code = String(err?.code || '');
+            errText.textContent = code.includes('unavailable') || code.includes('internal')
+              ? 'Cloud backend not deployed yet. Try STUDY1 or GAME24.'
+              : 'Invalid room code.';
             errBox.classList.remove('hidden');
             return;
           }
+          // Fall through to local demo join when Cloud Functions aren't deployed yet
         }
       }
 
@@ -572,11 +567,20 @@
       }
     }
 
-    function openUsernameModal(roomId, isEdit) { pendingJoinRoomId = isEdit ? null : roomId; document.getElementById('username-input').value = state.username || ''; document.getElementById('username-modal').classList.remove('hidden'); }
-    function closeUsernameModal() { document.getElementById('username-modal').classList.add('hidden'); pendingJoinRoomId = null; }
+    function openUsernameModal(roomId, isEdit) {
+      pendingJoinRoomId = isEdit ? null : roomId;
+      document.getElementById('username-input').value = state.username || '';
+      document.getElementById('username-modal').classList.remove('hidden');
+    }
+    function closeUsernameModal() {
+      document.getElementById('username-modal').classList.add('hidden');
+      pendingJoinRoomId = null;
+    }
     function handleUsernameSubmit(e) {
       e.preventDefault();
-      state.username = document.getElementById('username-input').value.trim();
+      const val = document.getElementById('username-input').value.trim();
+      if (!val) return;
+      state.username = val;
       saveState();
       const target = pendingJoinRoomId;
       closeUsernameModal();
@@ -586,19 +590,21 @@
         if (r && !r.members.includes(state.username)) r.members.push(state.username);
         saveState();
         openRoom(target);
-      } else renderLanding();
+      } else {
+        renderLanding();
+      }
     }
 
     function leaveRoomMembership(roomId) {
       const r = state.rooms.find(x => x.id === roomId);
       state.joinedRoomIds = state.joinedRoomIds.filter(id => id !== roomId);
-      if (r && state.username) r.members = r.members.filter(m => m !== state.username);
+      if (r && state.username) r.members = (r.members || []).filter(m => m !== state.username);
       if (isCloud() && state.username) window.SQUADCHAT_CLOUD.leaveRoom(roomId, state.username).catch(() => {});
       saveState(); renderLanding(); showToast('Left room');
     }
-    function backToHomeKeepRoom() { activeRoomId = null; if (window.SQUADCHAT_CLOUD?.unsubscribeRoom) window.SQUADCHAT_CLOUD.unsubscribeRoom(); showView('landing'); }
-    function exitChatRoom() { const id = activeRoomId; activeRoomId = null; if (window.SQUADCHAT_CLOUD?.unsubscribeRoom) window.SQUADCHAT_CLOUD.unsubscribeRoom(); if (id) leaveRoomMembership(id); showView('landing'); }
-    function exitAdmin() { adminPhraseSession = ''; adminRoomsCache = []; showView('landing'); }
+    function backToHomeKeepRoom() { activeRoomId = null; if (isCloud()) window.SQUADCHAT_CLOUD.unsubscribeRoom(); showView('landing'); }
+    function exitChatRoom() { const id = activeRoomId; activeRoomId = null; if (isCloud()) window.SQUADCHAT_CLOUD.unsubscribeRoom(); if (id) leaveRoomMembership(id); showView('landing'); }
+    function exitAdmin() { adminPhraseSession = ''; adminRoomsCache = []; usingLocalAdmin = false; showView('landing'); }
     function toggleMembersSidebar() { const s = document.getElementById('members-sidebar'); s.classList.toggle('hidden'); s.classList.toggle('flex'); }
 
     function openRoom(roomId) {
@@ -608,78 +614,78 @@
       document.getElementById('chat-view').style.backgroundColor = room.color;
       document.getElementById('chat-room-icon').innerHTML = ROOM_ICONS[room.icon]?.svg || '👥';
       document.getElementById('chat-room-name').textContent = room.name;
-      renderMembers(room);
-      renderChatMessages();
+      renderEmojiPicker();
+      renderChatMembers(room);
+      renderChatMessages(room);
       showView('chat');
 
       if (isCloud()) {
-        window.SQUADCHAT_CLOUD.subscribeRoom(
-          roomId,
-          (freshRoom) => {
-            const idx = state.rooms.findIndex(x => x.id === roomId);
-            if (idx >= 0) {
-              state.rooms[idx] = { ...state.rooms[idx], ...freshRoom, messages: state.rooms[idx].messages || [] };
-              saveState();
-              renderMembers(state.rooms[idx]);
+        try {
+          window.SQUADCHAT_CLOUD.subscribeRoom(
+            roomId,
+            (updatedRoom) => {
+              const idx = state.rooms.findIndex(x => x.id === roomId);
+              if (idx >= 0) {
+                state.rooms[idx] = { ...state.rooms[idx], ...updatedRoom };
+                renderChatMembers(state.rooms[idx]);
+              }
+            },
+            (msgs) => {
+              const idx = state.rooms.findIndex(x => x.id === roomId);
+              if (idx >= 0) {
+                state.rooms[idx].messages = msgs;
+                renderChatMessages(state.rooms[idx]);
+              }
             }
-          },
-          (msgs) => {
-            const idx = state.rooms.findIndex(x => x.id === roomId);
-            if (idx >= 0) {
-              state.rooms[idx].messages = msgs;
-              saveState();
-              if (activeRoomId === roomId) renderChatMessages();
-            }
-          }
-        );
+          );
+        } catch {}
       }
     }
 
-    function renderMembers(room) {
-      const members = room.members || [];
-      document.getElementById('chat-member-count').textContent = members.length;
-      document.getElementById('members-list').innerHTML = members.map(m => `
-        <div class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/5 text-sm text-slate-100">
-          <span class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0" style="background:${getAvatarColor(m)}">${getInitials(m)}</span>
-          <span class="truncate">${escapeHTML(m)}</span>
+    function renderChatMembers(room) {
+      const list = room?.members || [];
+      document.getElementById('chat-member-count').textContent = list.length;
+      document.getElementById('members-list').innerHTML = list.map(m => `
+        <div class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/5">
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white" style="background:${getAvatarColor(m)}">${getInitials(m)}</div>
+          <span class="text-sm text-slate-100 truncate">${escapeHTML(m)}</span>
         </div>
       `).join('');
     }
 
-    function renderChatMessages() {
-      const room = state.rooms.find(r => r.id === activeRoomId);
+    function renderChatMessages(roomObj) {
+      const room = roomObj || state.rooms.find(r => r.id === activeRoomId);
       const container = document.getElementById('messages-container');
-      if (!room) return;
-      const msgs = room.messages || [];
+      const msgs = room?.messages || [];
       if (!msgs.length) {
-        container.innerHTML = `<div class="text-center text-slate-300/70 text-sm py-12">No messages yet. Say hi!</div>`;
+        container.innerHTML = `<div class="h-full flex items-center justify-center text-sm text-slate-300/70">No messages yet. Say hi!</div>`;
         return;
       }
       container.innerHTML = msgs.map(m => {
-        const isMe = state.username && m.username === state.username;
+        const isMe = m.username === state.username;
         return `
-          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
-            <div class="flex items-center gap-2 mb-1 px-1">
-              <span class="text-xs font-semibold text-slate-200">${escapeHTML(m.username || 'Member')}</span>
-              <span class="text-[10px] text-slate-300/70">${escapeHTML(m.time || '')}</span>
+          <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[80%] sm:max-w-[65%] rounded-2xl px-4 py-2.5 ${isMe ? 'bg-indigo-600 text-white' : 'bg-black/35 text-slate-100 border border-white/10'}">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="text-xs font-bold ${isMe ? 'text-indigo-100' : 'text-indigo-300'}">${escapeHTML(m.username)}</span>
+                <span class="text-[10px] opacity-70">${escapeHTML(m.time || '')}</span>
+              </div>
+              <p class="text-sm break-words">${escapeHTML(m.text)}</p>
             </div>
-            <div class="max-w-[80%] px-4 py-2.5 rounded-2xl text-sm ${isMe ? 'bg-indigo-600 text-white' : 'bg-slate-900/90 text-slate-100 border border-white/10'}">${escapeHTML(m.text)}</div>
           </div>
         `;
       }).join('');
       container.scrollTop = container.scrollHeight;
     }
 
-    function toggleEmojiPicker() {
+    function renderEmojiPicker() {
       const picker = document.getElementById('emoji-picker');
-      if (!picker.innerHTML) {
-        picker.innerHTML = EMOJIS.map(e => `<button type="button" onclick="insertEmoji('${e}')" class="w-8 h-8 rounded-lg hover:bg-slate-800 flex items-center justify-center text-lg">${e}</button>`).join('');
-      }
-      picker.classList.toggle('hidden');
+      picker.innerHTML = EMOJIS.map(em => `<button type="button" onclick="insertEmoji('${em}')" class="w-9 h-9 rounded-lg hover:bg-slate-800 text-lg">${em}</button>`).join('');
     }
-    function insertEmoji(e) {
+    function toggleEmojiPicker() { document.getElementById('emoji-picker').classList.toggle('hidden'); }
+    function insertEmoji(em) {
       const input = document.getElementById('chat-message-input');
-      input.value += e;
+      input.value += em;
       input.focus();
     }
 
@@ -691,25 +697,17 @@
       const text = input.value.trim();
       if (!text || !activeRoomId) return;
 
-      if (!state.username) {
-        openUsernameModal(activeRoomId, false);
-        return;
-      }
-
       const now = Date.now();
       if (now - lastMessageSentAt < MESSAGE_COOLDOWN_MS) {
-        warnText.textContent = 'Slow down — wait 1 second between messages.';
+        showToast('Slow down — wait 1 second.', 'error');
+        return;
+      }
+      const norm = text.toLowerCase().replace(/\s+/g, ' ');
+      if (norm === lastSentNormalizedMessage) {
+        warnText.textContent = 'SPAM DETECTED: Duplicate message blocked.';
         warn.classList.remove('hidden');
         return;
       }
-
-      const norm = normalizeForModeration(text);
-      if (norm && norm === lastSentNormalizedMessage) {
-        warnText.textContent = 'Duplicate message blocked.';
-        warn.classList.remove('hidden');
-        return;
-      }
-
       if (containsProfanity(text)) {
         warnText.textContent = 'SPAM DETECTED: MSG BLOCKED';
         warn.classList.remove('hidden');
@@ -717,78 +715,66 @@
       }
 
       warn.classList.add('hidden');
+      input.value = '';
+      lastMessageSentAt = now;
+      lastSentNormalizedMessage = norm;
+
+      if (isCloud()) {
+        try {
+          await window.SQUADCHAT_CLOUD.sendMessage(activeRoomId, state.username || 'Guest', text);
+          return;
+        } catch (err) {
+          // Fall back to local message append if Cloud Functions aren't deployed
+        }
+      }
+
       const room = state.rooms.find(r => r.id === activeRoomId);
-      if (!room) return;
-
-      const btn = document.getElementById('chat-send-btn');
-      btn.disabled = true;
-
-      try {
-        if (isCloud()) {
-          await window.SQUADCHAT_CLOUD.sendMessage(room.id, state.username, text);
-        } else {
-          const timeStr = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-          room.messages = room.messages || [];
-          room.messages.push({ id: 'm-' + Date.now(), username: state.username, text, time: timeStr });
-          saveState();
-          renderChatMessages();
-        }
-        lastMessageSentAt = Date.now();
-        lastSentNormalizedMessage = norm;
-        input.value = '';
-        if (cooldownTimer) clearTimeout(cooldownTimer);
-        cooldownTimer = setTimeout(() => { btn.disabled = false; }, MESSAGE_COOLDOWN_MS);
-      } catch (err) {
-        if (isBackendMissingError(err)) {
-          cloudAvailable = false;
-          const timeStr = new Date().toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-          room.messages = room.messages || [];
-          room.messages.push({ id: 'm-' + Date.now(), username: state.username, text, time: timeStr });
-          saveState();
-          renderChatMessages();
-          input.value = '';
-          showToast('Cloud send unavailable — saved locally', 'error');
-        } else {
-          warnText.textContent = err?.message || 'Message blocked.';
-          warn.classList.remove('hidden');
-        }
-        btn.disabled = false;
+      if (room) {
+        if (!Array.isArray(room.messages)) room.messages = [];
+        room.messages.push({
+          id: 'm-' + Date.now(),
+          username: state.username || 'Guest',
+          text,
+          time: new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+        });
+        saveState();
+        renderChatMessages(room);
       }
     }
 
+    function getAdminRooms() {
+      return isCloud() && !usingLocalAdmin ? adminRoomsCache : state.rooms;
+    }
+
     function renderAdmin() {
-      const rooms = isCloud() ? adminRoomsCache : state.rooms;
-      const totalMembers = rooms.reduce((sum, r) => sum + (r.members || []).length, 0);
+      const rooms = getAdminRooms();
       document.getElementById('admin-stat-rooms').textContent = rooms.length;
-      document.getElementById('admin-stat-members').textContent = totalMembers;
-      const grid = document.getElementById('admin-rooms-grid');
-      if (!rooms.length) {
-        grid.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-slate-400 text-sm">No rooms yet. Click + Create Room.</div>`;
-        return;
-      }
-      grid.innerHTML = rooms.map(r => `
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between gap-3">
+      document.getElementById('admin-stat-members').textContent = rooms.reduce((sum, r) => sum + ((r.members || []).length), 0);
+      document.getElementById('admin-rooms-grid').innerHTML = rooms.map(r => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0" style="background:${r.color}">${ROOM_ICONS[r.icon]?.svg || '👥'}</div>
               <div class="min-w-0">
-                <div class="font-bold text-white truncate">${escapeHTML(r.name)}</div>
-                <div class="text-xs text-indigo-300 font-mono">Code: ${escapeHTML(r.code)}</div>
+                <h3 class="font-bold text-white truncate">${escapeHTML(r.name)}</h3>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <code class="px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-indigo-300 text-xs font-mono font-bold">${escapeHTML(r.code)}</code>
+                  <button type="button" onclick="copyText('${r.code}', 'Code copied!')" class="text-[11px] text-slate-400 hover:text-white">Copy</button>
+                </div>
               </div>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="copyText('${escapeHTML(r.code)}', 'Code copied!')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold">Copy</button>
-              <button type="button" onclick="openRoomEditor('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold">Edit</button>
-              <button type="button" onclick="deleteRoom('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-200 text-xs font-semibold">Delete</button>
+              <button type="button" onclick="openRoomEditor('${r.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">Edit</button>
+              <button type="button" onclick="deleteRoom('${r.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs font-semibold text-rose-300">Delete</button>
             </div>
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${(r.members || []).length ? (r.members || []).map(m => `
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950 border border-slate-800 text-xs text-slate-200">
                 ${escapeHTML(m)}
-                <button type="button" onclick="removeMember('${r.id}', '${escapeHTML(m)}')" class="text-rose-400 hover:text-rose-200">&times;</button>
+                <button type="button" onclick="removeMember('${r.id}', '${escapeHTML(m)}')" class="text-slate-400 hover:text-rose-400">&times;</button>
               </span>
-            `).join('') : '<span class="text-xs text-slate-500">No members</span>'}
+            `).join('') : '<span class="text-xs text-slate-500">No members yet</span>'}
           </div>
         </div>
       `).join('');
@@ -796,25 +782,24 @@
 
     function openRoomEditor(roomId) {
       editingRoomId = roomId;
-      const rooms = isCloud() ? adminRoomsCache : state.rooms;
-      const existing = roomId ? rooms.find(r => r.id === roomId) : null;
-      document.getElementById('room-editor-title').textContent = existing ? 'Edit Group Chat' : 'Create Group Chat';
-      document.getElementById('editor-room-name').value = existing?.name || '';
-      document.getElementById('editor-room-code').value = existing?.code || generateRoomCode();
-      editorIcon = existing?.icon || 'people';
-      editorColor = existing?.color || '#172554';
+      const rooms = getAdminRooms();
+      const room = roomId ? rooms.find(r => r.id === roomId) : null;
+      document.getElementById('room-editor-title').textContent = room ? 'Edit Group Chat' : 'Create Group Chat';
+      document.getElementById('editor-room-name').value = room ? room.name : '';
+      document.getElementById('editor-room-code').value = room ? room.code : generateRoomCode();
+      editorIcon = room ? (room.icon || 'people') : 'people';
+      editorColor = room ? (room.color || '#172554') : '#172554';
       renderEditorPickers();
       document.getElementById('room-editor-modal').classList.remove('hidden');
     }
     function closeRoomEditor() { document.getElementById('room-editor-modal').classList.add('hidden'); editingRoomId = null; }
     function regenerateEditorCode() { document.getElementById('editor-room-code').value = generateRoomCode(); }
-
     function renderEditorPickers() {
-      document.getElementById('editor-icon-grid').innerHTML = Object.entries(ROOM_ICONS).map(([key, item]) => `
-        <button type="button" onclick="editorIcon='${key}';renderEditorPickers();" class="p-2.5 rounded-xl border text-center text-lg ${editorIcon === key ? 'bg-indigo-600/20 border-indigo-500' : 'bg-slate-950 border-slate-800'}">${item.svg}</button>
+      document.getElementById('editor-icon-grid').innerHTML = Object.entries(ROOM_ICONS).map(([key, val]) => `
+        <button type="button" onclick="editorIcon='${key}';renderEditorPickers()" class="h-11 rounded-xl border flex items-center justify-center text-xl ${editorIcon === key ? 'bg-indigo-600/25 border-indigo-400' : 'bg-slate-950 border-slate-800 hover:border-slate-600'}">${val.svg}</button>
       `).join('');
       document.getElementById('editor-color-grid').innerHTML = ROOM_COLORS.map(c => `
-        <button type="button" onclick="editorColor='${c.value}';renderEditorPickers();" class="px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 ${editorColor === c.value ? 'border-indigo-400 ring-2 ring-indigo-500/40' : 'border-slate-800'}" style="background:${c.value}">${c.label}</button>
+        <button type="button" onclick="editorColor='${c.value}';renderEditorPickers()" class="h-10 rounded-xl border text-xs font-semibold text-white ${editorColor === c.value ? 'border-white ring-2 ring-indigo-400' : 'border-slate-700'}" style="background:${c.value}">${c.label}</button>
       `).join('');
     }
 
@@ -822,88 +807,66 @@
       e.preventDefault();
       const name = document.getElementById('editor-room-name').value.trim();
       const code = document.getElementById('editor-room-code').value.trim().toUpperCase();
-      if (!name) return;
+      if (!name || !code) return;
 
-      if (isCloud()) {
+      if (isCloud() && !usingLocalAdmin) {
         try {
           await window.SQUADCHAT_CLOUD.upsertRoomAdmin({
             phrase: adminPhraseSession,
             id: editingRoomId || undefined,
-            name,
-            code,
-            icon: editorIcon,
-            color: editorColor
+            name, code, icon: editorIcon, color: editorColor
           });
           adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(adminPhraseSession);
           closeRoomEditor();
           renderAdmin();
-          showToast('Room saved');
+          showToast('Room saved to Firebase!');
           return;
-        } catch (err) {
-          if (!isBackendMissingError(err)) {
-            showToast(err?.message || 'Failed to save room', 'error');
-            return;
-          }
-          cloudAvailable = false;
+        } catch {
+          showToast('Cloud save failed — saving locally.', 'error');
         }
       }
 
       if (editingRoomId) {
-        const r = state.rooms.find(x => x.id === editingRoomId);
-        if (r) { r.name = name; r.code = code; r.icon = editorIcon; r.color = editorColor; }
+        const idx = state.rooms.findIndex(r => r.id === editingRoomId);
+        if (idx >= 0) state.rooms[idx] = { ...state.rooms[idx], name, code, icon: editorIcon, color: editorColor };
       } else {
         state.rooms.push({ id: 'r-' + Date.now(), name, code, icon: editorIcon, color: editorColor, members: [], messages: [] });
       }
       saveState();
       closeRoomEditor();
       renderAdmin();
-      showToast('Room saved locally');
+      showToast('Room saved!');
     }
 
     async function deleteRoom(roomId) {
-      if (isCloud()) {
+      if (isCloud() && !usingLocalAdmin) {
         try {
           await window.SQUADCHAT_CLOUD.deleteRoomAdmin(adminPhraseSession, roomId);
           adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(adminPhraseSession);
           renderAdmin();
-          showToast('Room deleted');
+          showToast('Room deleted.');
           return;
-        } catch (err) {
-          if (!isBackendMissingError(err)) {
-            showToast('Delete failed', 'error');
-            return;
-          }
-          cloudAvailable = false;
-        }
+        } catch {}
       }
       state.rooms = state.rooms.filter(r => r.id !== roomId);
       state.joinedRoomIds = state.joinedRoomIds.filter(id => id !== roomId);
       saveState();
       renderAdmin();
-      showToast('Room deleted');
+      showToast('Room deleted.');
     }
 
     async function removeMember(roomId, memberName) {
-      if (isCloud()) {
+      if (isCloud() && !usingLocalAdmin) {
         try {
           await window.SQUADCHAT_CLOUD.removeMemberAdmin(adminPhraseSession, roomId, memberName);
           adminRoomsCache = await window.SQUADCHAT_CLOUD.listRoomsAdmin(adminPhraseSession);
           renderAdmin();
-          showToast('Member removed');
+          showToast(`Removed ${memberName}`);
           return;
-        } catch (err) {
-          if (!isBackendMissingError(err)) {
-            showToast('Remove failed', 'error');
-            return;
-          }
-          cloudAvailable = false;
-        }
+        } catch {}
       }
       const r = state.rooms.find(x => x.id === roomId);
-      if (r) r.members = (r.members || []).filter(m => m !== memberName);
-      saveState();
-      renderAdmin();
-      showToast('Member removed');
+      if (r) { r.members = (r.members || []).filter(m => m !== memberName); saveState(); renderAdmin(); showToast(`Removed ${memberName}`); }
     }
 
     tickSchedule();
