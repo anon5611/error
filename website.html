@@ -11,13 +11,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     // Firebase web config for SquadChat (Free Spark Plan Firestore)
-    window.SQUADCHAT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDemoKeyForSquadChatReplaceIfNeeded",
-      authDomain: "squadchat-8e4ca.firebaseapp.com",
-      projectId: "squadchat-8e4ca",
-      storageBucket: "squadchat-8e4ca.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:0000000000000000"
+   window.SQUADCHAT_FIREBASE_CONFIG = {
+
+apiKey: "AIzaSyDXSmPxSZ5K8QGZqctx10GGDEjsMHupzUY",
+
+authDomain: "squadchat-8e4ca.firebaseapp.com",
+
+projectId: "squadchat-8e4ca",
+
+storageBucket: "squadchat-8e4ca.appspot.com",
+
+messagingSenderId: "896586919810",
+
+appId: "1:896586919810:web:cc48b9aee269846575a99b"
     };
   </script>
   <style>
@@ -136,14 +142,11 @@
       <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-extrabold">
         SC
       </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">SquadChat</h1>
-          <span id="mode-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300">
-            Connecting...
-          </span>
-        </div>
-        <p class="text-xs text-slate-400 hidden sm:block">Real-time rooms • Rotating codes • Member &amp; name guard</p>
+      <div class="flex items-center gap-2">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">SquadChat</h1>
+        <span id="mode-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300">
+          Connecting...
+        </span>
       </div>
     </div>
 
@@ -151,7 +154,7 @@
       <button id="user-badge-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
         Guest
       </button>
-      <button id="admin-open-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+      <button id="admin-open-btn" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
         Admin
       </button>
       <button id="leave-room-btn" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/30 text-rose-200 transition">
@@ -165,10 +168,7 @@
     <!-- Landing / Join View -->
     <section id="landing-view" class="my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-5 glass rounded-2xl p-5 sm:p-6 space-y-4">
-        <div>
-          <h2 class="text-xl font-bold text-white">Join a Room</h2>
-          <p class="text-xs text-slate-400 mt-1">Enter a room code to join (codes rotate automatically after each join).</p>
-        </div>
+        <h2 class="text-xl font-bold text-white">Join a Room</h2>
 
         <form id="join-form" class="space-y-3">
           <div id="landing-username-wrap">
@@ -178,26 +178,18 @@
 
           <div>
             <label for="room-code-input" class="block text-xs font-semibold text-slate-300 mb-1">Room Code</label>
-            <input id="room-code-input" type="text" maxlength="12" required placeholder="e.g. STUDY1 or 6-letter code" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white uppercase tracking-widest focus:outline-none focus:border-indigo-500" />
+            <input id="room-code-input" type="text" maxlength="12" required placeholder="Room code" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white uppercase tracking-widest focus:outline-none focus:border-indigo-500" />
           </div>
 
           <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition">
             Enter Room
           </button>
         </form>
-
-        <div class="pt-3 border-t border-slate-800 text-xs text-slate-400 space-y-1">
-          <p>Demo fallback codes when offline: <span class="text-slate-200 font-mono">STUDY1</span>, <span class="text-slate-200 font-mono">GAME24</span></p>
-          <p>Admin phrase: <span class="text-slate-200 font-mono">Admin#1991</span></p>
-        </div>
       </div>
 
       <div class="lg:col-span-7 glass rounded-2xl p-5 sm:p-6 space-y-4">
         <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-lg font-bold text-white">Your Chats</h2>
-            <p class="text-xs text-slate-400">Rooms you have joined on this device.</p>
-          </div>
+          <h2 class="text-lg font-bold text-white">Your Chats</h2>
           <button id="refresh-rooms-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
             Refresh
           </button>
@@ -265,19 +257,15 @@
       </div>
 
       <div id="admin-auth-box" class="space-y-3">
-        <label for="admin-phrase-input" class="block text-xs font-semibold text-slate-300">Admin Phrase</label>
+        <label for="admin-phrase-input" class="block text-xs font-semibold text-slate-300">Passcode</label>
         <div class="flex gap-2">
-          <input id="admin-phrase-input" type="password" placeholder="Enter Admin#1991" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+          <input id="admin-phrase-input" type="password" placeholder="Passcode" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
           <button id="admin-login-btn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white">Unlock</button>
         </div>
       </div>
 
       <div id="admin-panel" class="hidden space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-rose-950/35 border border-rose-500/35 rounded-xl p-3.5">
-          <div>
-            <p class="text-xs font-bold text-rose-200">Emergency Controls</p>
-            <p class="text-[11px] text-rose-300/80">Clears every group chat, kicks all members, and deletes all rooms.</p>
-          </div>
+        <div class="flex flex-wrap items-center justify-end gap-3 bg-rose-950/35 border border-rose-500/35 rounded-xl p-3.5">
           <button id="admin-es-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-extrabold tracking-wide bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/40 transition flex items-center gap-1.5">
             <span aria-hidden="true">&#9888;</span>
             <span>E.S.</span>
@@ -309,14 +297,14 @@
     <div class="glass rounded-2xl w-full max-w-md p-5 space-y-4 border border-rose-500/40">
       <div class="flex items-center gap-2.5 text-rose-300">
         <span class="text-xl" aria-hidden="true">&#9888;</span>
-        <h3 class="text-lg font-extrabold text-white">Emergency Shutdown (E.S.)</h3>
+        <h3 class="text-lg font-extrabold text-white">E.S.</h3>
       </div>
       <p class="text-sm text-slate-300">
-        Are you sure you want to emergency shutdown? Every group chat will be cleared, every member will be kicked out, and all rooms will be deleted.
+        Are you sure you want to emergency shutdown?
       </p>
       <div class="flex justify-end gap-2">
-        <button id="es-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">No, Cancel</button>
-        <button id="es-confirm-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">Yes, Shutdown</button>
+        <button id="es-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">No</button>
+        <button id="es-confirm-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">Yes</button>
       </div>
     </div>
   </div>
@@ -630,6 +618,31 @@
       });
     })();
 
+    // Secret combo: type "admin" outside inputs to reveal the Admin button
+    (function initAdminRevealCombo() {
+      let buffer = "";
+      window.addEventListener("keydown", (e) => {
+        if (!state.unlockedThisSession) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable) return;
+        if (e.key === "Backspace") {
+          buffer = buffer.slice(0, -1);
+          return;
+        }
+        if (e.key.length !== 1) return;
+        buffer = (buffer + e.key.toLowerCase()).slice(-5);
+        if (buffer === "admin") {
+          buffer = "";
+          const btn = document.getElementById("admin-open-btn");
+          if (btn && btn.classList.contains("hidden")) {
+            btn.classList.remove("hidden");
+            showToast("Admin button revealed.", "info");
+          }
+        }
+      });
+    })();
+
     function showToast(msg, type = "info") {
       const container = document.getElementById("toast-container");
       const el = document.createElement("div");
@@ -738,7 +751,6 @@
         for (const id of state.joinedRoomIds) {
           if (byId.has(id)) rooms.push(byId.get(id));
         }
-        // Also surface live rooms in lobby if user hasn't joined any yet so new rooms are visible
         if (!rooms.length && liveRooms.length) {
           rooms.push(...liveRooms);
         }
@@ -751,7 +763,7 @@
       }
 
       if (!rooms.length) {
-        list.innerHTML = '<p class="text-xs text-slate-400 col-span-full">No rooms found yet. Create one in Admin or enter a room code.</p>';
+        list.innerHTML = '<p class="text-xs text-slate-400 col-span-full">No rooms yet.</p>';
         return;
       }
 
@@ -759,9 +771,9 @@
         <button type="button" data-open-room="${r.id}" class="text-left p-4 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700/70 transition flex items-center justify-between gap-3">
           <div class="min-w-0">
             <div class="font-bold text-sm text-white truncate">${escapeHtml(r.name || "Room")}</div>
-            <div class="text-xs font-mono text-indigo-300 mt-0.5">Code: ${escapeHtml(r.code || "------")}</div>
+            <div class="text-xs font-mono text-indigo-300 mt-0.5">${escapeHtml(r.code || "------")}</div>
           </div>
-          <span class="text-xs text-slate-400">${(r.members || []).length} members</span>
+          <span class="text-xs text-slate-400">${(r.members || []).length}</span>
         </button>
       `).join("");
 
@@ -780,7 +792,7 @@
 
     function renderRoomSidebar(room) {
       document.getElementById("room-title").textContent = room.name || "Room";
-      document.getElementById("room-code-display").textContent = `CODE: ${room.code || "------"}`;
+      document.getElementById("room-code-display").textContent = room.code || "------";
       document.getElementById("room-avatar").style.backgroundColor = room.color || "#172554";
       document.getElementById("room-avatar").textContent = getRoomIconGlyph(room.icon);
 
@@ -788,13 +800,13 @@
       document.getElementById("member-count").textContent = String(members.length);
       document.getElementById("member-list").innerHTML = members.length
         ? members.map(m => `<li class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-200 truncate">${escapeHtml(m)}</li>`).join("")
-        : '<li class="text-xs text-slate-500">No members listed</li>';
+        : '<li class="text-xs text-slate-500">No members</li>';
     }
 
     function renderMessages(msgs) {
       const container = document.getElementById("messages-container");
       if (!msgs.length) {
-        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">No messages yet. Say hello!</p>';
+        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">No messages yet.</p>';
         return;
       }
       container.innerHTML = msgs.map(m => {
@@ -878,7 +890,7 @@
         }
       }
       if (!state.username) {
-        showToast("Please enter a username first.", "error");
+        showToast("Enter a username first.", "error");
         return;
       }
 
@@ -890,16 +902,16 @@
         try {
           const room = await cloud.joinRoomByCode(code, state.username);
           document.getElementById("room-code-input").value = "";
-          showToast(`Joined ${room.name}! Code rotated.`, "success");
+          showToast(`Joined ${room.name}.`, "success");
           await openRoom(room.id);
           return;
         } catch (err) {
           if (err?.code === "not-found") {
-            showToast("Invalid room code in Firestore (if it was just used, its code rotated).", "error");
+            showToast("Invalid code.", "error");
             return;
           }
           if (err?.code === "permission-denied") {
-            showToast("Firestore blocked access: publish allow read, write: if true; in Rules.", "error");
+            showToast("Firestore rules blocked access.", "error");
             return;
           }
           showToast(err?.message || "Could not join room.", "error");
@@ -908,13 +920,13 @@
       }
 
       if (!String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
-        showToast("Not connected to Firestore yet — check your Firebase config and rules.", "error");
+        showToast("Firestore not connected.", "error");
         return;
       }
 
       const localRoom = getLocalRooms().find(r => String(r.code || "").toUpperCase() === code);
       if (!localRoom) {
-        showToast("Invalid room code (demo codes: STUDY1, GAME24).", "error");
+        showToast("Invalid code.", "error");
         return;
       }
 
@@ -926,7 +938,7 @@
       saveLocalRooms(getLocalRooms().map(r => (r.id === localRoom.id ? localRoom : r)));
 
       document.getElementById("room-code-input").value = "";
-      showToast(`Joined ${localRoom.name} (local mode).`, "success");
+      showToast(`Joined ${localRoom.name}.`, "success");
       await openRoom(localRoom.id);
     }
 
@@ -940,7 +952,7 @@
 
       const now = Date.now();
       if (now - state.lastSentAt < 1200) {
-        showToast("Slow down a bit before sending another message.", "error");
+        showToast("Slow down.", "error");
         return;
       }
       if (text === state.lastSentText && now - state.lastSentAt < 15000) {
@@ -955,7 +967,7 @@
 
       const nonMember = containsNonMemberName(text, state.activeRoom.members || []);
       if (nonMember) {
-        showToast(`Name guard: "${nonMember}" is not in this room.`, "error");
+        showToast(`"${nonMember}" is not in this room.`, "error");
         return;
       }
 
@@ -971,14 +983,14 @@
           return;
         } catch (err) {
           showToast(err?.code === "permission-denied"
-            ? "Firestore blocked message write: update Rules to allow read, write: if true;."
+            ? "Firestore rules blocked write."
             : (err?.message || "Could not send message."), "error");
           return;
         }
       }
 
       if (!String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
-        showToast("Cannot send: Firestore is not connected.", "error");
+        showToast("Firestore not connected.", "error");
         return;
       }
 
@@ -1007,10 +1019,10 @@
           ? members.map(m => `
               <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200">
                 <span>${escapeHtml(m)}</span>
-                <button type="button" data-kick-room="${r.id}" data-kick-member="${escapeHtml(m)}" class="text-rose-400 hover:text-rose-200 font-bold" title="Kick member">×</button>
+                <button type="button" data-kick-room="${r.id}" data-kick-member="${escapeHtml(m)}" class="text-rose-400 hover:text-rose-200 font-bold" title="Kick">×</button>
               </span>
             `).join("")
-          : '<span class="text-xs text-slate-500">No members</span>';
+          : '<span class="text-xs text-slate-500">0</span>';
 
         return `
           <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2.5">
@@ -1019,7 +1031,7 @@
                 <span class="text-lg">${getRoomIconGlyph(r.icon)}</span>
                 <div>
                   <div class="font-bold text-sm text-white">${escapeHtml(r.name)}</div>
-                  <div class="text-xs font-mono text-indigo-300">Code: ${escapeHtml(r.code)} • ${members.length} members</div>
+                  <div class="text-xs font-mono text-indigo-300">${escapeHtml(r.code)}</div>
                 </div>
               </div>
               <div class="flex items-center gap-2">
@@ -1076,7 +1088,7 @@
           if (state.activeRoom?.id === id) leaveToLobby();
           await renderAdminRooms();
           await renderJoinedRooms();
-          showToast("Room deleted.", "info");
+          showToast("Deleted.", "info");
         });
       });
     }
@@ -1101,7 +1113,7 @@
         return;
       }
       document.getElementById("username-modal").classList.add("hidden");
-      showToast("Username updated.", "success");
+      showToast("Updated.", "success");
     });
 
     document.getElementById("admin-es-btn").addEventListener("click", () => {
@@ -1124,9 +1136,9 @@
         state.messages = [];
         leaveToLobby();
         await renderAdminRooms();
-        showToast("Emergency shutdown complete: all chats cleared and members kicked.", "error");
+        showToast("E.S. complete.", "error");
       } catch (err) {
-        showToast(err?.message || "Emergency shutdown failed.", "error");
+        showToast(err?.message || "E.S. failed.", "error");
       }
     });
 
@@ -1140,7 +1152,7 @@
     document.getElementById("admin-login-btn").addEventListener("click", async () => {
       const phrase = document.getElementById("admin-phrase-input").value.trim();
       if (phrase !== ADMIN_PHRASE) {
-        showToast("Invalid admin code.", "error");
+        showToast("Invalid passcode.", "error");
         return;
       }
       state.adminUnlocked = true;
@@ -1165,13 +1177,13 @@
           savedRoomId = res.id;
         } catch (err) {
           showToast(err?.code === "permission-denied"
-            ? "Firestore blocked room save: publish allow read, write: if true; in Rules."
-            : (err?.message || "Failed to save room to Firestore."), "error");
+            ? "Firestore rules blocked save."
+            : (err?.message || "Failed to save room."), "error");
           return;
         }
       } else {
         if (!String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
-          showToast("Cannot create room: Firestore is not connected.", "error");
+          showToast("Firestore not connected.", "error");
           return;
         }
         const rooms = getLocalRooms();
@@ -1192,12 +1204,12 @@
       document.getElementById("admin-room-code").value = "";
       await renderAdminRooms();
       await renderJoinedRooms();
-      showToast("Room saved to Firestore.", "success");
+      showToast("Saved.", "success");
     });
 
     window.onFirestoreError = (err) => {
       if (err?.code === "permission-denied") {
-        showToast("Firestore Rules are blocking reads/writes. Publish allow read, write: if true;.", "error");
+        showToast("Firestore rules blocked access.", "error");
       }
     };
 
@@ -1234,4 +1246,4 @@
     }, 1500);
   </script>
 </body>
-</html></selection-tag>
+</html>
