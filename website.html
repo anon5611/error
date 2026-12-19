@@ -235,7 +235,12 @@
       </div>
 
       <div id="admin-panel" class="hidden space-y-5">
-        <div class="flex flex-wrap items-center justify-end gap-3 bg-rose-950/35 border border-rose-500/35 rounded-xl p-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-rose-950/35 border border-rose-500/35 rounded-xl p-3.5">
+          <div class="space-y-0.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-rose-300">Next Period Clear (ET)</div>
+            <div id="admin-next-clear" class="text-sm font-mono font-bold text-white">Calculating...</div>
+            <div id="admin-clear-schedule" class="text-[11px] text-slate-400">Mon–Fri: 7:40 AM, 8:25 AM, 9:10 AM, 9:55 AM, 10:40 AM, 11:25 AM, 12:10 PM, 12:55 PM, 1:40 PM, 2:25 PM</div>
+          </div>
           <button id="admin-es-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-extrabold tracking-wide bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/40 transition flex items-center gap-1.5">
             <span aria-hidden="true">&#9888;</span>
             <span>E.S.</span>
@@ -443,6 +448,85 @@
       sparkles: "✨"
     };
 
+    const PERIOD_CLEAR_TIMES_ET = [
+      { hour: 7, minute: 40, label: "7:40 AM" },
+      { hour: 8, minute: 25, label: "8:25 AM" },
+      { hour: 9, minute: 10, label: "9:10 AM" },
+      { hour: 9, minute: 55, label: "9:55 AM" },
+      { hour: 10, minute: 40, label: "10:40 AM" },
+      { hour: 11, minute: 25, label: "11:25 AM" },
+      { hour: 12, minute: 10, label: "12:10 PM" },
+      { hour: 12, minute: 55, label: "12:55 PM" },
+      { hour: 13, minute: 40, label: "1:40 PM" },
+      { hour: 14, minute: 25, label: "2:25 PM" }
+    ];
+
+    function getEasternParts(date = new Date()) {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York",
+        weekday: "short",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).formatToParts(date);
+      const map = Object.fromEntries(parts.filter(p => p.type !== "literal").map(p => [p.type, p.value]));
+      const weekdayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+      return {
+        weekday: weekdayMap[map.weekday] ?? 0,
+        year: Number(map.year),
+        month: Number(map.month),
+        day: Number(map.day),
+        hour: Number(map.hour),
+        minute: Number(map.minute),
+        second: Number(map.second)
+      };
+    }
+
+    function getNextPeriodClearInfo(now = new Date()) {
+      const et = getEasternParts(now);
+      const nowSeconds = et.hour * 3600 + et.minute * 60 + et.second;
+
+      for (let dayOffset = 0; dayOffset < 8; dayOffset++) {
+        const dayIndex = (et.weekday + dayOffset) % 7;
+        const isWeekday = dayIndex >= 1 && dayIndex <= 5;
+        if (!isWeekday) continue;
+
+        for (const slot of PERIOD_CLEAR_TIMES_ET) {
+          const slotSeconds = slot.hour * 3600 + slot.minute * 60;
+          if (dayOffset === 0 && slotSeconds <= nowSeconds) continue;
+
+          const diffSeconds = (dayOffset * 86400) + (slotSeconds - nowSeconds);
+          const hrs = Math.floor(diffSeconds / 3600);
+          const mins = Math.floor((diffSeconds % 3600) / 60);
+          const secs = diffSeconds % 60;
+          const dayLabel = dayOffset === 0 ? "Today" : dayOffset === 1 ? "Tomorrow" : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dayIndex];
+          return {
+            label: `${dayLabel} at ${slot.label} ET`,
+            countdown: `${hrs}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`
+          };
+        }
+      }
+      return { label: "Unavailable", countdown: "--" };
+    }
+
+    let periodClearTimer = null;
+    function updateAdminPeriodClear() {
+      const el = document.getElementById("admin-next-clear");
+      if (!el) return;
+      const info = getNextPeriodClearInfo(new Date());
+      el.textContent = `${info.label} (in ${info.countdown})`;
+    }
+
+    function startAdminPeriodClearTimer() {
+      updateAdminPeriodClear();
+      if (periodClearTimer) clearInterval(periodClearTimer);
+      periodClearTimer = setInterval(updateAdminPeriodClear, 1000);
+    }
+
     const state = {
       username: (localStorage.getItem(STORAGE_KEYS.username) || "").trim(),
       joinedRoomIds: JSON.parse(localStorage.getItem(STORAGE_KEYS.joinedRoomIds) || "[]"),
@@ -468,6 +552,7 @@
         ]);
       }
     }
+
     const profanityCleaner = window.profanityCleaner || window.ProfanityCleaner || null;
 
     // Zero-API-Key Name Dictionary (async enrichment + built-in fallback)
@@ -865,6 +950,7 @@
       state.adminUnlocked = true;
       document.getElementById("admin-auth-box").classList.add("hidden");
       document.getElementById("admin-panel").classList.remove("hidden");
+      startAdminPeriodClearTimer();
       await renderAdminRooms();
     });
 
