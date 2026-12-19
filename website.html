@@ -486,7 +486,7 @@
 
     // Zero-API-Key Name Dictionary (async enrichment + built-in fallback)
     window.__SQUADCHAT_NAME_DICT = new Set();
-    const FALLBACK_NAMES = new Set([
+    const NAME_TABLE = [
       "john", "james", "robert", "michael", "david", "daniel", "matthew", "joseph", "sarah", "emily", "olivia", "emma",
       "ahmed", "mohamed", "muhammad", "ali", "omar", "fatima", "aisha", "youssef", "tariq", "zayn",
       "davo", "mateo", "carlos", "sofia", "camila", "diego", "lucas", "valentina",
@@ -494,7 +494,8 @@
       "lev", "wei", "fang", "jing", "lei", "ming", "chen", "lin", "xiaoming", "mei", "hao", "jun",
       "aram", "armen", "veljko", "velko", "tigrán", "tigran", "narek", "ani", "satenik", "hovhannes", "jayden", "gevorg", "lusine",
       "ivan", "dmitry", "sergey", "alexei", "nikita", "anna", "elena", "olga", "natasha", "mikhail", "artem"
-    ]);
+    ];
+    const FALLBACK_NAMES = new Set(NAME_TABLE);
 
     async function loadNameDictionary() {
       const urls = [
@@ -634,9 +635,10 @@
       raw.split(/\s+/).forEach((tok) => {
         const clean = tok.replace(/[^A-Za-z-]/g, "").toLowerCase();
         if (!clean || clean.length < 2 || stopWords.has(clean)) return;
+        const inTable = NAME_TABLE.includes(clean);
         const inDict = window.__SQUADCHAT_NAME_DICT.has(clean) || FALLBACK_NAMES.has(clean);
         const surnamePattern = /(yan|ian|ov|ova|ev|eva|sky|skaya|vich|ovna)$/i.test(clean) && clean.length >= 5;
-        if (inDict || surnamePattern) candidates.add(clean);
+        if (inTable || inDict || surnamePattern) candidates.add(clean);
       });
 
       for (const cand of candidates) {
