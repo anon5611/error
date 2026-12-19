@@ -354,6 +354,17 @@
         if (typeof window.onFirebaseReady === "function") window.onFirebaseReady();
       } catch (err) {
         console.error("Firestore init failed:", err);
+        const pill = document.getElementById("mode-pill");
+        if (pill) {
+          pill.textContent = "Local Demo Mode";
+          pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300";
+        }
+      }
+    } else {
+      const pill = document.getElementById("mode-pill");
+      if (pill) {
+        pill.textContent = "Add Firebase Key";
+        pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300";
       }
     }
   </script>
@@ -673,12 +684,75 @@
         }
       }
 
+      const localRoom = getLocalRooms().find(r => String(r.code || "").toUpperCase() === code);
+      if (!localRoom) {
+        showToast("Invalid room code (demo codes: STUDY1, GAME24).", "error");
+        return;
+      }
+
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let nextCode = "";
+      for (let i = 0; i < 6; i++) nextCode += chars[Math.floor(Math.random() * chars.length)];
+      localRoom.code = nextCode;
+      localRoom.members = Array.from(new Set([...(localRoom.members || []), state.username]));
+      saveLocalRooms(getLocalRooms().map(r => (r.id === localRoom.id ? localRoom : r)));
+
+      document.getElementById("room-code-input").value = "";
+      showToast(`Joined ${localRoom.name} (local mode).`, "success");
+      await openRoom(localRoom.id);
+    }
+
+    async function handleSendMessage(e) {
+      e.preventDefault();
+      if (!state.activeRoom) return;
+
+      const input = document.getElementById("message-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const now = Date.now();
+      if (now - state.lastSentAt < 1200) {
+        showToast("Slow down a bit before sending another message.", "error");
+        return;
+      }
+      if (text === state.lastSentText && now - state.lastSentAt < 15000) {
+        showToast("Duplicate message blocked.", "error");
+        return;
+      }
+
+      if (containsProfanity(text)) {
+        showToast("SPAM DETECTED: MSG BLOCKED", "error");
+        return;
+      }
+
+      const nonMember = containsNonMemberName(text, state.activeRoom.members || []);
+      if (nonMember) {
+        showToast(`Name guard: "${nonMember}" is not in this room.`, "error");
+        return;
+      }
+
+      const sender = state.username || "Guest";
+      const cloud = window.SQUADCHAT_CLOUD;
+
+      if (cloud?.enabled) {
+        try {
+          await cloud.sendMessage(state.activeRoom.id, sender, text);
+          input.value = "";
+          state.lastSentAt = now;
+          state.lastSentText = text;
+          return;
+        } catch (err) {
+          showToast(err?.message || "Could not send message.", "error");
+          return;
+        }
+      }
+
       const time = new Date().toLocaleTimeString("en-US", {
         timeZone: "America/New_York",
         hour: "numeric",
         minute: "2-digit"
       });
-      const nextMsgs = [...state.messages, { id: String(Date.now()), username: state.username, text, time }];
+      const nextMsgs = [...state.messages, { id: String(Date.now()), username: sender, text, time }];
       saveLocalMessages(state.activeRoom.id, nextMsgs);
       state.messages = nextMsgs;
       renderMessages(nextMsgs);
@@ -812,16 +886,21 @@
     seedLocalRoomsIfEmpty();
     syncUsernameUI();
     renderJoinedRooms();
-    if (!window.SQUADCHAT_CLOUD?.enabled) {
+
+    setTimeout(() => {
       const pill = document.getElementById("mode-pill");
-      if (pill && !String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
+      if (!pill || pill.textContent.trim() !== "Connecting...") return;
+      if (window.SQUADCHAT_CLOUD?.enabled) {
+        pill.textContent = "Live Free Firestore";
+        pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300";
+      } else if (!String(window.SQUADCHAT_FIREBASE_CONFIG?.apiKey || "").includes("DemoKey")) {
         pill.textContent = "Local Demo Mode";
         pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300";
-      } else if (pill) {
+      } else {
         pill.textContent = "Add Firebase Key";
         pill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 border border-amber-500/30 text-amber-300";
       }
-    }
+    }, 1500);
   </script>
 </body>
-</html>
+</html></selection-tag>
