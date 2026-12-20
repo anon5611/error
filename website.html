@@ -405,6 +405,13 @@
               await deleteDoc(roomDoc.ref);
             }
           },
+          async clearAllMessages() {
+            const roomsSnap = await getDocs(collection(db, "rooms"));
+            for (const roomDoc of roomsSnap.docs) {
+              const msgsSnap = await getDocs(collection(db, "rooms", roomDoc.id, "messages"));
+              await Promise.all(msgsSnap.docs.map(m => deleteDoc(m.ref)));
+            }
+          },
           async joinRoomByCode(code, username) {
             const cleanCode = String(code || "").trim().toUpperCase();
             const q = query(collection(db, "rooms"), where("code", "==", cleanCode));
@@ -550,11 +557,44 @@
     }
 
     let periodClearTimer = null;
+    let lastAutoClearSlotKey = "";
+    function getPeriodClearSlotKey(now = new Date()) {
+      const et = getEasternParts(now);
+      if (et.weekday < 1 || et.weekday > 5) return null;
+      const hit = PERIOD_CLEAR_TIMES_ET.find(slot => slot.hour === et.hour && slot.minute === et.minute);
+      if (!hit) return null;
+      const dateStr = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      return `${dateStr}_${hit.hour}:${String(hit.minute).padStart(2, "0")}`;
+    }
+
+    async function maybeRunScheduledPeriodClear() {
+      const slotKey = getPeriodClearSlotKey(new Date());
+      if (!slotKey || slotKey === lastAutoClearSlotKey) return;
+      lastAutoClearSlotKey = slotKey;
+      try {
+        if (window.SQUADCHAT_CLOUD?.enabled && typeof window.SQUADCHAT_CLOUD.clearAllMessages === "function") {
+          await window.SQUADCHAT_CLOUD.clearAllMessages();
+          showToast("Period ended: all chats cleared.", "info");
+        }
+      } catch (err) {
+        console.error("Scheduled period clear failed:", err);
+      }
+    }
+
     function updateAdminPeriodClear() {
       const el = document.getElementById("admin-next-clear");
       if (!el) return;
       const info = getNextPeriodClearInfo(new Date());
       el.textContent = `${info.label} (in ${info.countdown})`;
+    }
+
+    function startAdminPeriodClearTimer() {
+      updateAdminPeriodClear();
+      if (periodClearTimer) clearInterval(periodClearTimer);
+      periodClearTimer = setInterval(() => {
+        updateAdminPeriodClear();
+        maybeRunScheduledPeriodClear();
+      }, 1000);
     }
 
     function startAdminPeriodClearTimer() {
@@ -1200,6 +1240,7 @@
 
     updateUserBadge();
     renderJoinedRooms();
+    setInterval(maybeRunScheduledPeriodClear, 5000);
   </script>
 </body>
 </html>
