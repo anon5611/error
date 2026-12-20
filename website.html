@@ -167,11 +167,6 @@
 
         <form id="join-form" class="space-y-3">
           <div>
-            <label for="landing-username-input" class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
-            <input id="landing-username-input" type="text" maxlength="24" placeholder="e.g. Jordan" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500" />
-          </div>
-
-          <div>
             <label for="room-code-input" class="block text-xs font-semibold text-slate-600 mb-1">Room Code</label>
             <input id="room-code-input" type="text" maxlength="12" required placeholder="Room code" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 uppercase tracking-widest focus:outline-none focus:border-indigo-500" />
           </div>
@@ -272,6 +267,9 @@
           <button id="admin-es-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-extrabold tracking-wide bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/40 transition flex items-center gap-1.5">
             <span aria-hidden="true">&#9888;</span>
             <span>E.S.</span>
+          </button>
+          <button id="admin-clear-all-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-white transition">
+            Clear All Chats
           </button>
         </div>
 
@@ -411,6 +409,11 @@
               const msgsSnap = await getDocs(collection(db, "rooms", roomDoc.id, "messages"));
               await Promise.all(msgsSnap.docs.map(m => deleteDoc(m.ref)));
             }
+          },
+          async clearRoomMessages(roomId) {
+            if (!roomId) return;
+            const msgsSnap = await getDocs(collection(db, "rooms", roomId, "messages"));
+            await Promise.all(msgsSnap.docs.map(m => deleteDoc(m.ref)));
           },
           async joinRoomByCode(code, username) {
             const cleanCode = String(code || "").trim().toUpperCase();
@@ -597,14 +600,9 @@
       }, 1000);
     }
 
-    function startAdminPeriodClearTimer() {
-      updateAdminPeriodClear();
-      if (periodClearTimer) clearInterval(periodClearTimer);
-      periodClearTimer = setInterval(updateAdminPeriodClear, 1000);
-    }
-
     const state = {
       username: (localStorage.getItem(STORAGE_KEYS.username) || "").trim(),
+      pendingJoinCode: null,
       joinedRoomIds: JSON.parse(localStorage.getItem(STORAGE_KEYS.joinedRoomIds) || "[]"),
       kickedRoomIds: [],
       activeRoom: null,
@@ -618,6 +616,21 @@
     const profanityFilter = window["leo-profanity"] || window.leoProfanity || null;
     if (profanityFilter && typeof profanityFilter.loadDictionary === "function") {
       profanityFilter.loadDictionary("en");
+      if (typeof profanityFilter.add === "function") {
+        profanityFilter.add([
+          "kys", "kill yourself", "stfu", "gtfo", "retard", "retarded", "spic", "chink",
+          "wetback", "beaner", "kraut", "gook", "coon", "tranny", "dyke", "twat", "wanker",
+          "bollocks", "prick", "douche", "douchebag", "cock", "cum", "jizz", "jerkoff",
+          "motherfucker", "mf", "bullshit", "dipshit", "dumbass", "jackass", "shithead",
+          "bitchass", "slutty", "whorebag", "pedo", "paedo", "rapist", "nazi", "kkk",
+          "asshole", "bastard", "cunt", "dickhead", "pussy", "slut", "whore", "fag",
+          "faggot", "nigger", "nigga", "blowjob", "handjob", "dildo", "porn", "porno",
+          "hentai", "sex", "sexy", "boobs", "tits", "nipple", "penis", "vagina", "anal",
+          "boner", "horny", "orgasm", "masturbate", "thot", "skank", "hoe", "crap", "damn",
+          "hell", "piss", "pissed", "wtf", "lmfao", "af", "biatch", "azz", "fuk", "fck",
+          "sh1t", "b1tch", "a$$", "d1ck", "c0ck"
+        ]);
+      }
     }
     const profanityCleaner = window.profanityCleaner || window.ProfanityCleaner || null;
 
@@ -661,14 +674,58 @@
       const cleaned = normalizeForModeration(raw);
       const squished = cleaned.replace(/\s+/g, "");
       const collapsed = cleaned.replace(/(.)\1+/g, "$1");
+      const squishedCollapsed = squished.replace(/(.)\1+/g, "$1");
+      const words = cleaned.split(" ").filter(Boolean);
+      const collapsedWords = collapsed.split(" ").filter(Boolean);
+
       if (profanityCleaner && typeof profanityCleaner.isProfane === "function") {
-        if (profanityCleaner.isProfane(raw) || profanityCleaner.isProfane(cleaned)) return true;
+        if (
+          profanityCleaner.isProfane(raw) ||
+          profanityCleaner.isProfane(cleaned) ||
+          profanityCleaner.isProfane(collapsed)
+        ) {
+          return true;
+        }
       }
       if (profanityFilter && typeof profanityFilter.check === "function") {
-        if (profanityFilter.check(raw) || profanityFilter.check(cleaned)) return true;
+        if (
+          profanityFilter.check(raw) ||
+          profanityFilter.check(cleaned) ||
+          profanityFilter.check(collapsed) ||
+          words.some(w => profanityFilter.check(w)) ||
+          collapsedWords.some(w => profanityFilter.check(w))
+        ) {
+          return true;
+        }
       }
-      const stems = ["fuck", "shit", "bitch", "asshole", "nigger", "nigga", "faggot", "kys", "retard"];
-      return stems.some(s => cleaned.includes(s) || squished.includes(s) || collapsed.includes(s));
+
+      // Substring stems catch obfuscated compounds (e.g. "f u c k", "fuuuuck")
+      const stems = [
+        "fuck", "fuk", "fck", "phuck", "shit", "shyt", "bitch", "biatch", "asshole",
+        "dumbass", "jackass", "dipshit", "bullshit", "shithead", "motherfucker",
+        "nigger", "nigga", "faggot", "retard", "spic", "chink", "wetback", "beaner",
+        "kraut", "gook", "tranny", "dyke", "twat", "wanker", "bollocks", "douche",
+        "dickhead", "pussy", "whore", "slut", "cunt", "bastard", "blowjob", "handjob",
+        "dildo", "porno", "hentai", "masturbate", "orgasm", "penis", "vagina", "boobs",
+        "nipple", "kys", "stfu", "gtfo", "jerkoff", "jizz", "cum", "pedo", "paedo",
+        "rapist", "nazi", "kkk", "thot", "skank"
+      ];
+      if (stems.some(s =>
+        cleaned.includes(s) ||
+        squished.includes(s) ||
+        collapsed.includes(s) ||
+        squishedCollapsed.includes(s)
+      )) {
+        return true;
+      }
+
+      // Exact short words (avoid blocking harmless substrings like "classic" or "hello")
+      const exactWords = new Set([
+        "ass", "azz", "fag", "hoe", "crap", "damn", "hell", "piss", "pissed",
+        "sex", "porn", "tits", "anal", "cock", "dick", "prick", "coon", "wtf",
+        "mf", "lmfao", "boner", "horny"
+      ]);
+      return words.some(w => exactWords.has(w)) || collapsedWords.some(w => exactWords.has(w));
     }
 
     function checkSpam(message) {
@@ -921,22 +978,39 @@
                 <span class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">${room.code || ""}</span>
               </div>
               <div class="flex items-center gap-1.5">
+                <button type="button" data-admin-clear="${room.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-700">Clear Chat</button>
                 <button type="button" data-admin-edit="${room.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Edit</button>
                 <button type="button" data-admin-regen="${room.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700">New Code</button>
                 <button type="button" data-admin-del="${room.id}" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700">Delete</button>
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              ${members.length ? members.map(m => `
-                <span class="inline-flex items-center gap-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-0.5 text-slate-700">
-                  ${m}
-                  <button type="button" data-admin-kick-room="${room.id}" data-admin-kick-user="${m}" class="text-rose-600 font-bold hover:underline">×</button>
-                </span>
-              `).join("") : '<span class="text-xs text-slate-400">No members</span>'}
+              ${members.length
+                ? members.map(m => `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700">
+                    <span>${m}</span>
+                    <button type="button" data-admin-kick-room="${room.id}" data-admin-kick-user="${m}" class="text-rose-600 hover:underline font-semibold">Kick</button>
+                  </span>
+                `).join("")
+                : '<span class="text-xs text-slate-400">No members</span>'}
             </div>
           </div>
         `;
       }).join("");
+
+      container.querySelectorAll("[data-admin-clear]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const roomId = btn.getAttribute("data-admin-clear");
+          if (!roomId || !window.SQUADCHAT_CLOUD?.enabled) return;
+          try {
+            await window.SQUADCHAT_CLOUD.clearRoomMessages(roomId);
+            showToast("Room messages cleared.", "success");
+          } catch (err) {
+            console.error("Failed to clear room messages:", err);
+            showToast("Failed to clear chat.", "error");
+          }
+        });
+      });
 
       container.querySelectorAll("[data-admin-edit]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -1111,7 +1185,76 @@
       modal?.classList.remove("hidden");
     });
     on("cancel-username-btn", "click", () => {
+      state.pendingJoinCode = null;
       document.getElementById("username-modal")?.classList.add("hidden");
+    });
+    on("save-username-btn", "click", async () => {
+      const input = document.getElementById("modal-username-input");
+      const nextName = String(input?.value || "").trim().slice(0, 24);
+      if (!nextName) return showToast("Enter a username.", "error");
+      state.username = nextName;
+      localStorage.setItem(STORAGE_KEYS.username, nextName);
+      updateUserBadge();
+      renderJoinedRooms();
+      document.getElementById("username-modal")?.classList.add("hidden");
+      showToast(`Username set to ${nextName}.`, "success");
+
+      if (state.pendingJoinCode) {
+        const code = state.pendingJoinCode;
+        state.pendingJoinCode = null;
+        await attemptJoinByCode(code);
+      }
+    });
+
+    async function attemptJoinByCode(code) {
+      if (!window.SQUADCHAT_CLOUD?.enabled) {
+        showToast("Cloud connection not ready yet.", "error");
+        return;
+      }
+
+      try {
+        const room = await window.SQUADCHAT_CLOUD.joinRoomByCode(code, state.username);
+        state.kickedRoomIds = state.kickedRoomIds.filter(id => id !== room.id);
+        if (!state.joinedRoomIds.includes(room.id)) {
+          state.joinedRoomIds.push(room.id);
+          saveJoinedRooms();
+        }
+        const codeInput = document.getElementById("room-code-input");
+        if (codeInput) codeInput.value = "";
+        await openRoom(room.id);
+      } catch (err) {
+        if (err?.code === "kicked") {
+          if (!state.kickedRoomIds.includes(code)) state.kickedRoomIds.push(code);
+          showToast("You were kicked from that room.", "error");
+        } else {
+          showToast("Invalid room code.", "error");
+        }
+      }
+    }
+
+    // Join room by code (prompts for username only if the user doesn't have one yet)
+    on("join-form", "submit", async (e) => {
+      e.preventDefault();
+      const codeInput = document.getElementById("room-code-input");
+      const code = String(codeInput?.value || "").trim().toUpperCase();
+
+      if (!code) {
+        showToast("Enter a room code.", "error");
+        codeInput?.focus();
+        return;
+      }
+
+      if (!state.username) {
+        state.pendingJoinCode = code;
+        const modal = document.getElementById("username-modal");
+        const input = document.getElementById("modal-username-input");
+        if (input) input.value = "";
+        modal?.classList.remove("hidden");
+        setTimeout(() => input?.focus(), 0);
+        return;
+      }
+
+      await attemptJoinByCode(code);
     });
     on("save-username-btn", "click", () => {
       const input = document.getElementById("modal-username-input");
@@ -1228,6 +1371,16 @@
     });
 
     on("admin-es-btn", "click", () => document.getElementById("es-confirm-modal")?.classList.remove("hidden"));
+    on("admin-clear-all-btn", "click", async () => {
+      if (!state.adminUnlocked || !window.SQUADCHAT_CLOUD?.enabled) return;
+      try {
+        await window.SQUADCHAT_CLOUD.clearAllMessages();
+        showToast("All chats cleared.", "success");
+      } catch (err) {
+        console.error("Failed to clear all chats:", err);
+        showToast("Failed to clear all chats.", "error");
+      }
+    });
     on("es-cancel-btn", "click", () => document.getElementById("es-confirm-modal")?.classList.add("hidden"));
     on("es-confirm-btn", "click", async () => {
       document.getElementById("es-confirm-modal")?.classList.add("hidden");
