@@ -264,13 +264,15 @@
             <div id="admin-next-clear" class="text-sm font-mono font-bold text-slate-900">Calculating...</div>
             <div id="admin-clear-schedule" class="text-[11px] text-slate-500">Mon–Fri: 7:40 AM, 8:25 AM, 9:10 AM, 9:55 AM, 10:40 AM, 11:25 AM, 12:10 PM, 12:55 PM, 1:40 PM, 2:25 PM</div>
           </div>
-          <button id="admin-es-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-extrabold tracking-wide bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/40 transition flex items-center gap-1.5">
-            <span aria-hidden="true">&#9888;</span>
-            <span>E.S.</span>
-          </button>
-          <button id="admin-clear-all-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-white transition">
-            Clear All Chats
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="admin-clear-all-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-white transition">
+              Clear All Chats
+            </button>
+            <button id="admin-es-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-extrabold tracking-wide bg-rose-600 hover:bg-rose-500 text-white border border-rose-400/40 transition flex items-center gap-1.5">
+              <span aria-hidden="true">&#9888;</span>
+              <span>E.S.</span>
+            </button>
+          </div>
         </div>
 
         <form id="admin-room-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
@@ -492,8 +494,94 @@
       username: "squadchat_username_v1",
       joinedRoomIds: "squadchat_joined_rooms_v1",
       localRooms: "squadchat_local_rooms_v1",
-      localMessages: "squadchat_local_messages_v1"
+      localMessages: "squadchat_local_messages_v1",
+      failedCodeAttempts: "squadchat_failed_code_attempts_v1",
+      actionRateLimits: "squadchat_action_rate_limits_v1"
     };
+
+    const MAX_FAILED_CODES_PER_MINUTE = 12;
+    const FAILED_CODE_WINDOW_MS = 60 * 1000;
+    const MAX_MESSAGES_PER_MINUTE = 18;
+    const MAX_ACTIONS_PER_MINUTE = 18;
+    const ACTION_WINDOW_MS = 60 * 1000;
+
+    function getActionRateLimitStore() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.actionRateLimits) || "{}");
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveActionRateLimitStore(store) {
+      localStorage.setItem(STORAGE_KEYS.actionRateLimits, JSON.stringify(store));
+    }
+
+    function getActionCooldownSeconds(actionKey, maxPerMinute = MAX_ACTIONS_PER_MINUTE) {
+      const now = Date.now();
+      const store = getActionRateLimitStore();
+      const list = Array.isArray(store[actionKey]) ? store[actionKey] : [];
+      const recent = list.filter(ts => typeof ts === "number" && now - ts < ACTION_WINDOW_MS);
+      if (recent.length !== list.length) {
+        store[actionKey] = recent;
+        saveActionRateLimitStore(store);
+      }
+      if (recent.length < maxPerMinute) return 0;
+      const oldest = Math.min(...recent);
+      return Math.max(1, Math.ceil((ACTION_WINDOW_MS - (now - oldest)) / 1000));
+    }
+
+    function recordActionAttempt(actionKey) {
+      const now = Date.now();
+      const store = getActionRateLimitStore();
+      const list = Array.isArray(store[actionKey]) ? store[actionKey] : [];
+      const recent = list.filter(ts => typeof ts === "number" && now - ts < ACTION_WINDOW_MS);
+      recent.push(now);
+      store[actionKey] = recent;
+      saveActionRateLimitStore(store);
+      return recent.length;
+    }
+
+    function consumeActionRateLimit(actionKey, maxPerMinute, label) {
+      const waitSecs = getActionCooldownSeconds(actionKey, maxPerMinute);
+      if (waitSecs > 0) {
+        showToast(`Rate limit reached for ${label} (max ${maxPerMinute}/min). Try again in ${waitSecs}s.`, "error");
+        return false;
+      }
+      recordActionAttempt(actionKey);
+      return true;
+    }
+
+    function getRecentFailedCodeAttempts() {
+      const now = Date.now();
+      let attempts = [];
+      try {
+        attempts = JSON.parse(localStorage.getItem(STORAGE_KEYS.failedCodeAttempts) || "[]");
+        if (!Array.isArray(attempts)) attempts = [];
+      } catch {
+        attempts = [];
+      }
+      const recent = attempts.filter(ts => typeof ts === "number" && now - ts < FAILED_CODE_WINDOW_MS);
+      if (recent.length !== attempts.length) {
+        localStorage.setItem(STORAGE_KEYS.failedCodeAttempts, JSON.stringify(recent));
+      }
+      return recent;
+    }
+
+    function recordFailedCodeAttempt() {
+      const recent = getRecentFailedCodeAttempts();
+      recent.push(Date.now());
+      localStorage.setItem(STORAGE_KEYS.failedCodeAttempts, JSON.stringify(recent));
+      return recent.length;
+    }
+
+    function getFailedCodeCooldownSeconds() {
+      const recent = getRecentFailedCodeAttempts();
+      if (recent.length < MAX_FAILED_CODES_PER_MINUTE) return 0;
+      const oldest = Math.min(...recent);
+      return Math.max(1, Math.ceil((FAILED_CODE_WINDOW_MS - (Date.now() - oldest)) / 1000));
+    }
 
     const ROOM_ICONS = {
       people: "👥",
@@ -628,7 +716,7 @@
           "hentai", "sex", "sexy", "boobs", "tits", "nipple", "penis", "vagina", "anal",
           "boner", "horny", "orgasm", "masturbate", "thot", "skank", "hoe", "crap", "damn",
           "hell", "piss", "pissed", "wtf", "lmfao", "af", "biatch", "azz", "fuk", "fck",
-          "sh1t", "b1tch", "a$$", "d1ck", "c0ck", "knee guard", "kneeguard", "asscube", "assphere", "asssphere", "goonwick", "goon", "tard", "goontard", "gooner", "jizztard", "nutsack", "🍆", "🇳 🇮 🇬 🇬 🇦"
+          "sh1t", "b1tch", "a$$", "d1ck", "c0ck"
         ]);
       }
     }
@@ -743,10 +831,6 @@
       catch { return []; }
     }
 
-    function saveLocalRooms(rooms) {
-      localStorage.setItem(STORAGE_KEYS.localRooms, JSON.stringify(rooms));
-    }
-
     function getAllKnownRooms() {
       const cloudRooms = Array.isArray(window.__SQUADCHAT_LIVE_ROOMS) ? window.__SQUADCHAT_LIVE_ROOMS : [];
       const localRooms = getLocalRooms();
@@ -769,10 +853,6 @@
     function updateUserBadge() {
       const btn = document.getElementById("user-badge-btn");
       if (btn) btn.textContent = state.username || "Guest";
-      const landingInput = document.getElementById("landing-username-input");
-      if (landingInput && !landingInput.value && state.username) {
-        landingInput.value = state.username;
-      }
     }
 
     function renderJoinedRooms() {
@@ -1002,6 +1082,7 @@
         btn.addEventListener("click", async () => {
           const roomId = btn.getAttribute("data-admin-clear");
           if (!roomId || !window.SQUADCHAT_CLOUD?.enabled) return;
+          if (!consumeActionRateLimit("clear_chat", MAX_ACTIONS_PER_MINUTE, "clearing chats")) return;
           try {
             await window.SQUADCHAT_CLOUD.clearRoomMessages(roomId);
             showToast("Room messages cleared.", "success");
@@ -1027,6 +1108,7 @@
         btn.addEventListener("click", async () => {
           const room = rooms.find(r => r.id === btn.getAttribute("data-admin-regen"));
           if (!room || !window.SQUADCHAT_CLOUD?.enabled) return;
+          if (!consumeActionRateLimit("admin_action", MAX_ACTIONS_PER_MINUTE, "actions")) return;
           await window.SQUADCHAT_CLOUD.upsertRoomAdmin({
             id: room.id,
             name: room.name,
@@ -1041,6 +1123,7 @@
         btn.addEventListener("click", async () => {
           const roomId = btn.getAttribute("data-admin-del");
           if (window.SQUADCHAT_CLOUD?.enabled) {
+            if (!consumeActionRateLimit("admin_action", MAX_ACTIONS_PER_MINUTE, "actions")) return;
             await window.SQUADCHAT_CLOUD.deleteRoomAdmin(ADMIN_PHRASE, roomId);
             showToast("Room deleted.", "info");
           }
@@ -1052,6 +1135,7 @@
           const roomId = btn.getAttribute("data-admin-kick-room");
           const member = btn.getAttribute("data-admin-kick-user");
           if (window.SQUADCHAT_CLOUD?.enabled) {
+            if (!consumeActionRateLimit("admin_action", MAX_ACTIONS_PER_MINUTE, "actions")) return;
             await window.SQUADCHAT_CLOUD.removeMemberAdmin(ADMIN_PHRASE, roomId, member);
             showToast(`Kicked ${member}.`, "info");
           }
@@ -1086,7 +1170,6 @@
 
     function startFocusWatcher() {
       stopFocusWatcher();
-      // Briefly pull focus back after pointer interactions inside Desmos so "=" still works
       focusReclaimTimer = setInterval(() => {
         if (!document.body.classList.contains("article-mode")) {
           stopFocusWatcher();
@@ -1207,6 +1290,12 @@
     });
 
     async function attemptJoinByCode(code) {
+      const waitSecs = getFailedCodeCooldownSeconds();
+      if (waitSecs > 0) {
+        showToast(`Too many wrong codes. Try again in ${waitSecs}s.`, "error");
+        return;
+      }
+
       if (!window.SQUADCHAT_CLOUD?.enabled) {
         showToast("Cloud connection not ready yet.", "error");
         return;
@@ -1227,7 +1316,12 @@
           if (!state.kickedRoomIds.includes(code)) state.kickedRoomIds.push(code);
           showToast("You were kicked from that room.", "error");
         } else {
-          showToast("Invalid room code.", "error");
+          const used = recordFailedCodeAttempt();
+          if (used >= MAX_FAILED_CODES_PER_MINUTE) {
+            showToast("Too many wrong codes. Locked for 60s.", "error");
+          } else {
+            showToast(`Invalid room code. (${MAX_FAILED_CODES_PER_MINUTE - used} tries left this minute)`, "error");
+          }
         }
       }
     }
@@ -1256,65 +1350,6 @@
 
       await attemptJoinByCode(code);
     });
-    on("save-username-btn", "click", () => {
-      const input = document.getElementById("modal-username-input");
-      const nextName = String(input?.value || "").trim().slice(0, 24);
-      if (!nextName) return showToast("Enter a username.", "error");
-      state.username = nextName;
-      localStorage.setItem(STORAGE_KEYS.username, nextName);
-      updateUserBadge();
-      renderJoinedRooms();
-      document.getElementById("username-modal")?.classList.add("hidden");
-      showToast(`Username set to ${nextName}.`, "success");
-    });
-
-    // Join room by code (also saves username if entered on landing form)
-    on("join-form", "submit", async (e) => {
-      e.preventDefault();
-      const nameInput = document.getElementById("landing-username-input");
-      const codeInput = document.getElementById("room-code-input");
-      const typedName = String(nameInput?.value || "").trim().slice(0, 24);
-      const code = String(codeInput?.value || "").trim().toUpperCase();
-
-      if (typedName) {
-        state.username = typedName;
-        localStorage.setItem(STORAGE_KEYS.username, typedName);
-        updateUserBadge();
-      }
-      if (!state.username) {
-        showToast("Enter a username first.", "error");
-        nameInput?.focus();
-        return;
-      }
-      if (!code) {
-        showToast("Enter a room code.", "error");
-        codeInput?.focus();
-        return;
-      }
-
-      if (!window.SQUADCHAT_CLOUD?.enabled) {
-        showToast("Cloud connection not ready yet.", "error");
-        return;
-      }
-
-      try {
-        const room = await window.SQUADCHAT_CLOUD.joinRoomByCode(code, state.username);
-        state.kickedRoomIds = state.kickedRoomIds.filter(id => id !== room.id);
-        if (!state.joinedRoomIds.includes(room.id)) {
-          state.joinedRoomIds.push(room.id);
-          saveJoinedRooms();
-        }
-        if (codeInput) codeInput.value = "";
-        await openRoom(room.id);
-      } catch (err) {
-        if (err?.code === "kicked") {
-          if (!state.kickedRoomIds.includes(code)) state.kickedRoomIds.push(code);
-          showToast("You were kicked from that room.", "error");
-        } else {
-          showToast("Invalid room code.", "error");
-        }
-      }
-    });
 
     on("message-form", "submit", async (e) => {
       e.preventDefault();
@@ -1324,6 +1359,7 @@
       const spamErr = checkSpam(text);
       if (spamErr) return showToast(spamErr, "error");
       if (containsProfanity(text)) return showToast("Message blocked by filter.", "error");
+      if (!consumeActionRateLimit("send_message", MAX_MESSAGES_PER_MINUTE, "sending messages")) return;
 
       if (window.SQUADCHAT_CLOUD?.enabled) {
         await window.SQUADCHAT_CLOUD.sendMessage(state.activeRoom.id, state.username, text);
@@ -1358,6 +1394,7 @@
     on("admin-room-form", "submit", async (e) => {
       e.preventDefault();
       if (!state.adminUnlocked || !window.SQUADCHAT_CLOUD?.enabled) return;
+      if (!consumeActionRateLimit("admin_action", MAX_ACTIONS_PER_MINUTE, "actions")) return;
       const id = document.getElementById("admin-room-id").value || "";
       const name = document.getElementById("admin-room-name").value.trim();
       const icon = document.getElementById("admin-room-icon").value;
@@ -1373,6 +1410,7 @@
     on("admin-es-btn", "click", () => document.getElementById("es-confirm-modal")?.classList.remove("hidden"));
     on("admin-clear-all-btn", "click", async () => {
       if (!state.adminUnlocked || !window.SQUADCHAT_CLOUD?.enabled) return;
+      if (!consumeActionRateLimit("clear_chat", MAX_ACTIONS_PER_MINUTE, "clearing chats")) return;
       try {
         await window.SQUADCHAT_CLOUD.clearAllMessages();
         showToast("All chats cleared.", "success");
@@ -1385,6 +1423,7 @@
     on("es-confirm-btn", "click", async () => {
       document.getElementById("es-confirm-modal")?.classList.add("hidden");
       if (window.SQUADCHAT_CLOUD?.enabled) {
+        if (!consumeActionRateLimit("admin_action", MAX_ACTIONS_PER_MINUTE, "actions")) return;
         await window.SQUADCHAT_CLOUD.emergencyShutdownAdmin();
         showToast("Emergency shutdown complete.", "info");
         showLobby();
