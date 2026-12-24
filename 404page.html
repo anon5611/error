@@ -89,12 +89,78 @@
       margin-top: 28px;
       color: #cccccc;
     }
+
+    /* Pattern Themes */
+    .theme-default, .theme-preview-default {
+      background-color: #f8fafc;
+    }
+    .theme-dots, .theme-preview-dots {
+      background-color: #eef2ff;
+      background-image: radial-gradient(#6366f1 1.5px, transparent 1.5px);
+      background-size: 18px 18px;
+    }
+    .theme-stripes, .theme-preview-stripes {
+      background-color: #f1f5f9;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(15, 23, 42, 0.08) 0px,
+        rgba(15, 23, 42, 0.08) 8px,
+        transparent 8px,
+        transparent 18px
+      );
+    }
+    .theme-hex, .theme-preview-hex {
+      background-color: #ecfeff;
+      background-image:
+        radial-gradient(circle at 0 0, rgba(8, 145, 178, 0.22) 2px, transparent 2.5px),
+        radial-gradient(circle at 14px 14px, rgba(79, 70, 229, 0.2) 2px, transparent 2.5px);
+      background-size: 28px 28px;
+    }
+    .theme-cyber, .theme-preview-cyber {
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(to right, rgba(34, 211, 238, 0.24) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(168, 85, 247, 0.24) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
     .glass {
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(14px);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
       border: 1px solid rgba(15, 23, 42, 0.12);
       box-shadow: 0 10px 28px -14px rgba(15, 23, 42, 0.14);
     }
+
+    /* Uniform Chess Board Squares */
+    #chess-board {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-rows: repeat(8, minmax(0, 1fr));
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #334155;
+    }
+    .chess-sq {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 0;
+      border: 0;
+    }
+    .chess-sq img {
+      width: 82%;
+      height: 82%;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -105,7 +171,7 @@
     }
   </style>
 </head>
-<body class="stealth-locked min-h-screen flex flex-col overflow-x-hidden bg-slate-50 text-slate-900">
+<body class="stealth-locked theme-default min-h-screen flex flex-col overflow-x-hidden bg-slate-50 text-slate-900">
   <!-- GitHub Pages 404 Stealth Gate (type "open" to unlock) -->
   <div id="stealth-gate" class="fixed inset-0 z-[100] flex items-start justify-center select-none" aria-hidden="true">
     <div class="gh-container">
@@ -146,6 +212,15 @@
     </div>
 
     <div class="flex items-center gap-2">
+      <div class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-1.5" title="Gold balance">
+        <svg viewBox="0 0 24 24" class="w-4 h-4 text-amber-500" fill="currentColor" aria-hidden="true">
+          <path d="M5 17l2.5-8h9L19 17H5zm2.2-6L5.8 15h12.4l-1.4-4H7.2z"></path>
+        </svg>
+        <span id="gold-amount">0</span>
+      </div>
+      <button id="shop-open-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 transition">
+        Shop
+      </button>
       <button id="user-badge-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 transition">
         Guest
       </button>
@@ -212,24 +287,24 @@
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Members</h3>
             <span id="member-count" class="text-xs text-slate-500">0</span>
           </div>
+          <p class="text-[11px] text-slate-400 mb-2">Click a member to challenge them to chess.</p>
           <ul id="member-list" class="space-y-1.5 text-sm"></ul>
         </div>
       </aside>
 
       <div class="lg:col-span-8 glass rounded-2xl flex flex-col overflow-hidden">
-        <!-- Incoming Chess Challenge Banner -->
-        <div id="chess-challenge-banner" class="hidden px-4 py-2.5 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs font-semibold text-indigo-900" id="chess-challenge-text">Challenge!</div>
+        <!-- Chess Challenge Banner -->
+        <div id="chess-challenge-banner" class="hidden px-4 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2">
+          <span id="chess-challenge-text" class="text-xs font-semibold text-amber-950">Chess challenge</span>
           <div class="flex items-center gap-2">
-            <button id="chess-accept-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Accept</button>
-            <button id="chess-decline-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition">Decline</button>
+            <button id="accept-chess-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Accept</button>
+            <button id="decline-chess-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 border border-slate-300 text-slate-700">Decline</button>
           </div>
         </div>
 
-        <div id="messages-container" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[62vh]"></div>
+        <div id="messages-container" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[60vh]"></div>
 
-        <!-- Typing Indicator -->
-        <div id="typing-indicator" class="hidden px-4 py-1 text-[11px] font-medium text-slate-500 bg-slate-50/90 border-t border-slate-100"></div>
+        <div id="typing-indicator" class="px-4 py-1 text-[11px] font-medium text-slate-500 min-h-[20px] bg-slate-50/70"></div>
 
         <form id="message-form" class="p-3 border-t border-slate-200 flex items-center gap-2 bg-slate-50/90">
           <input id="message-input" type="text" maxlength="500" autocomplete="off" placeholder="Send a message..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500" />
@@ -241,21 +316,66 @@
     </section>
   </main>
 
-  <!-- Chess Match Modal -->
-  <div id="chess-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass rounded-2xl w-full max-w-md p-5 space-y-3">
-      <div class="flex items-center justify-between gap-2">
+  <!-- Theme Shop Modal -->
+  <div id="shop-modal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-2xl max-h-[86vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Chess Match</h3>
-          <p id="chess-status" class="text-xs text-slate-600">White to move</p>
+          <h3 class="text-lg font-bold text-slate-900">Theme Shop</h3>
+          <p class="text-xs text-slate-500">Preview patterned themes in a fake group chat or equip unlocked ones.</p>
         </div>
-        <div class="flex items-center gap-1.5">
-          <button id="chess-forfeit-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Forfeit</button>
-          <button id="chess-close-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Close</button>
+        <button id="close-shop-btn" type="button" class="px-3 py-1 rounded-lg text-xs bg-slate-100 hover:bg-slate-200 text-slate-700">Close</button>
+      </div>
+      <div id="shop-items-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- Fake Group Chat Theme Preview Modal -->
+  <div id="theme-preview-modal" class="hidden fixed inset-0 z-[65] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="rounded-2xl w-full max-w-3xl overflow-hidden border border-slate-300 shadow-2xl">
+      <div class="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
+        <h3 id="theme-preview-title" class="text-sm font-bold text-slate-900">Preview</h3>
+        <div class="flex items-center gap-2">
+          <button id="theme-preview-buy-equip-btn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white">Equip Theme</button>
+          <button id="close-theme-preview-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Close</button>
         </div>
       </div>
-      <div id="chess-board" class="grid grid-cols-8 w-full aspect-square border border-slate-300 rounded-xl overflow-hidden select-none"></div>
-      <p id="chess-players" class="text-[11px] text-slate-500 text-center"></p>
+      <div id="theme-preview-stage" class="theme-default p-4 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-4 rounded-xl bg-white/85 backdrop-blur-sm border border-slate-200/80 p-3 space-y-2">
+          <div class="text-xs font-bold text-slate-700">Squad Members</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-white/90 text-xs font-medium text-slate-800">Alex</div>
+          <div class="px-2.5 py-1.5 rounded-lg bg-white/90 text-xs font-medium text-slate-800">Jordan</div>
+        </div>
+        <div class="md:col-span-8 rounded-xl bg-white/85 backdrop-blur-sm border border-slate-200/80 p-4 flex flex-col gap-3">
+          <div class="self-start px-3.5 py-2 rounded-2xl bg-white text-xs text-slate-800 border border-slate-200">
+            Yo, how does this theme look?
+          </div>
+          <div class="self-end px-3.5 py-2 rounded-2xl bg-indigo-600 text-xs text-white">
+            Super clean with the pattern behind it.
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-amber-50/95 border border-amber-200 text-[11px] font-semibold text-amber-900 text-center">
+            ♟️ Match Result: Alex defeated Jordan • +100 Gold
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chess Modal -->
+  <div id="chess-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-lg p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 id="chess-title" class="text-base font-bold text-slate-900">Chess Match</h3>
+          <p id="chess-status" class="text-xs text-slate-500">Turn: White</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="chess-timer" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-mono font-bold text-slate-800">00:00</span>
+          <button id="chess-forfeit-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700">Forfeit</button>
+          <button id="chess-close-btn" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 hover:bg-slate-200 text-slate-700">Close</button>
+        </div>
+      </div>
+      <div id="chess-board"></div>
     </div>
   </div>
 
@@ -302,6 +422,19 @@
               <span aria-hidden="true">&#9888;</span>
               <span>E.S.</span>
             </button>
+          </div>
+        </div>
+
+        <!-- Gift Theme (only visible when inside a group chat) -->
+        <div id="admin-gift-box" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-900">Gift Theme to Member</span>
+            <span id="admin-gift-room-label" class="text-[11px] font-medium text-indigo-700"></span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <select id="admin-gift-member" class="sm:col-span-5 px-3 py-2 rounded-lg bg-white border border-indigo-200 text-sm text-slate-900"></select>
+            <select id="admin-gift-theme" class="sm:col-span-4 px-3 py-2 rounded-lg bg-white border border-indigo-200 text-sm text-slate-900"></select>
+            <button id="admin-gift-btn" type="button" class="sm:col-span-3 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white">Gift Theme</button>
           </div>
         </div>
 
@@ -477,66 +610,48 @@
             if (!roomId || !username) return;
             await updateDoc(doc(db, "rooms", roomId), { members: arrayRemove(username) });
           },
-          async sendMessage(roomId, username, text) {
+          async setTyping(roomId, username, isTyping) {
+            if (!roomId || !username) return;
+            await updateDoc(doc(db, "rooms", roomId), {
+              [`typing.${username}`]: isTyping ? Date.now() : 0
+            });
+          },
+          async giftThemeToMember(roomId, memberName, themeId) {
+            if (!roomId || !memberName || !themeId) return;
+            await updateDoc(doc(db, "rooms", roomId), {
+              [`giftedThemes.${memberName}`]: arrayUnion(themeId)
+            });
+          },
+          async sendMessage(roomId, username, text, kind = "chat") {
             const time = new Date().toLocaleTimeString("en-US", {
               timeZone: "America/New_York",
               hour: "numeric",
               minute: "2-digit"
             });
             await addDoc(collection(db, "rooms", roomId, "messages"), {
-              username, text, time, createdAt: serverTimestamp()
+              username, text, kind, time, createdAt: serverTimestamp()
             });
           },
-          async setTyping(roomId, username, isTyping) {
-            if (!roomId || !username) return;
-            try {
-              await updateDoc(doc(db, "rooms", roomId), {
-                [`typing.${username}`]: isTyping ? Date.now() : 0
-              });
-            } catch {}
-          },
-          async createChessChallenge(roomId, white, black, initialBoard) {
+          async createChessChallenge(roomId, challenger, opponent, initialBoard) {
             const ref = await addDoc(collection(db, "rooms", roomId, "chess"), {
-              white,
-              black,
+              white: challenger,
+              black: opponent,
               turn: "w",
+              moves: 0,
               status: "pending",
-              board: JSON.stringify(initialBoard),
-              moveCount: 0,
+              boardJson: JSON.stringify(initialBoard),
+              startedAtMs: Date.now(),
               createdAt: serverTimestamp()
             });
             return ref.id;
           },
-          async respondChessChallenge(roomId, matchId, accept) {
+          async updateChessMatch(roomId, matchId, updates) {
             await updateDoc(doc(db, "rooms", roomId, "chess", matchId), {
-              status: accept ? "active" : "declined",
+              ...updates,
               updatedAt: serverTimestamp()
             });
           },
-          async updateChessMove(roomId, matchId, board, nextTurn, moveCount, winner = null, reason = null) {
-            const payload = {
-              board: JSON.stringify(board),
-              turn: nextTurn,
-              moveCount,
-              updatedAt: serverTimestamp()
-            };
-            if (winner) {
-              payload.status = "finished";
-              payload.winner = winner;
-              payload.reason = reason || "win";
-            }
-            await updateDoc(doc(db, "rooms", roomId, "chess", matchId), payload);
-          },
-          async forfeitChessMatch(roomId, matchId, winner, loser) {
-            await updateDoc(doc(db, "rooms", roomId, "chess", matchId), {
-              status: "finished",
-              winner,
-              loser,
-              reason: "forfeit",
-              updatedAt: serverTimestamp()
-            });
-          },
-          subscribeChess(roomId, onMatches) {
+          subscribeChessMatches(roomId, onMatches) {
             if (chessUnsub) chessUnsub();
             chessUnsub = onSnapshot(
               collection(db, "rooms", roomId, "chess"),
@@ -578,14 +693,54 @@
   <!-- App Logic -->
   <script>
     const ADMIN_PHRASE = "Admin#1991";
+    const CHESS_WIN_GOLD = 100;
     const STORAGE_KEYS = {
       username: "squadchat_username_v1",
       joinedRoomIds: "squadchat_joined_rooms_v1",
       localRooms: "squadchat_local_rooms_v1",
       localMessages: "squadchat_local_messages_v1",
       failedCodeAttempts: "squadchat_failed_code_attempts_v1",
-      actionRateLimits: "squadchat_action_rate_limits_v1"
+      actionRateLimits: "squadchat_action_rate_limits_v1",
+      gold: "squadchat_gold_v1",
+      ownedThemes: "squadchat_owned_themes_v1",
+      equippedTheme: "squadchat_equipped_theme_v1",
+      awardedMatches: "squadchat_awarded_chess_matches_v1"
     };
+
+    const SHOP_THEMES = [
+      { id: "default", name: "Classic Slate", price: 0, className: "theme-default", previewClass: "theme-preview-default", desc: "Clean default surface" },
+      { id: "dots", name: "Dot Grid", price: 300, className: "theme-dots", previewClass: "theme-preview-dots", desc: "Minimal indigo dot matrix" },
+      { id: "stripes", name: "Diagonal Stripes", price: 600, className: "theme-stripes", previewClass: "theme-preview-stripes", desc: "Crisp angled slate lines" },
+      { id: "hex", name: "Hex Vault", price: 900, className: "theme-hex", previewClass: "theme-preview-hex", desc: "Interlocking vault rings" },
+      { id: "cyber", name: "Cyber Mesh", price: 1200, className: "theme-cyber", previewClass: "theme-preview-cyber", desc: "Neon grid & glow mesh" }
+    ];
+
+    const CHESS_GLYPHS = {
+      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+    };
+
+    function createInitialBoard() {
+      return [
+        ["bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR"],
+        ["bP", "bP", "bP", "bP", "bP", "bP", "bP", "bP"],
+        [null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null],
+        [null, null, null, null, null, null, null, null],
+        ["wP", "wP", "wP", "wP", "wP", "wP", "wP", "wP"],
+        ["wR", "wN", "wB", "wQ", "wK", "wB", "wN", "wR"]
+      ];
+    }
+
+    function readJsonStorage(key, fallback) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "null");
+        return parsed ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
 
     const MAX_FAILED_CODES_PER_MINUTE = 12;
     const FAILED_CODE_WINDOW_MS = 60 * 1000;
@@ -776,10 +931,11 @@
       }, 1000);
     }
 
+    const initialOwned = readJsonStorage(STORAGE_KEYS.ownedThemes, ["default"]);
     const state = {
       username: (localStorage.getItem(STORAGE_KEYS.username) || "").trim(),
       pendingJoinCode: null,
-      joinedRoomIds: JSON.parse(localStorage.getItem(STORAGE_KEYS.joinedRoomIds) || "[]"),
+      joinedRoomIds: readJsonStorage(STORAGE_KEYS.joinedRoomIds, []),
       kickedRoomIds: [],
       activeRoom: null,
       messages: [],
@@ -787,193 +943,17 @@
       unlockedThisSession: false,
       lastSentAt: 0,
       lastSentText: "",
-      chessMatches: [],
-      activeChessId: null,
-      selectedSquare: null,
       lastTypingSentAt: 0,
-      typingStopTimer: null
+      typingClearTimer: null,
+      incomingChallenge: null,
+      activeChessMatch: null,
+      selectedSquare: null,
+      chessTimerInterval: null,
+      gold: Number(localStorage.getItem(STORAGE_KEYS.gold) || "0") || 0,
+      ownedThemes: Array.isArray(initialOwned) && initialOwned.length ? initialOwned : ["default"],
+      equippedTheme: localStorage.getItem(STORAGE_KEYS.equippedTheme) || "default",
+      awardedMatches: readJsonStorage(STORAGE_KEYS.awardedMatches, [])
     };
-
-    const CHESS_GLYPHS = {
-      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
-      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
-    };
-
-    function createInitialBoard() {
-      return [
-        ["bR","bN","bB","bQ","bK","bB","bN","bR"],
-        ["bP","bP","bP","bP","bP","bP","bP","bP"],
-        [null,null,null,null,null,null,null,null],
-        [null,null,null,null,null,null,null,null],
-        [null,null,null,null,null,null,null,null],
-        [null,null,null,null,null,null,null,null],
-        ["wP","wP","wP","wP","wP","wP","wP","wP"],
-        ["wR","wN","wB","wQ","wK","wB","wN","wR"]
-      ];
-    }
-
-    function isPathClear(board, r1, c1, r2, c2) {
-      const dr = Math.sign(r2 - r1);
-      const dc = Math.sign(c2 - c1);
-      let r = r1 + dr;
-      let c = c1 + dc;
-      while (r !== r2 || c !== c2) {
-        if (board[r][c]) return false;
-        r += dr;
-        c += dc;
-      }
-      return true;
-    }
-
-    function isValidChessMove(board, r1, c1, r2, c2, color) {
-      const piece = board[r1][c1];
-      if (!piece || piece[0] !== color) return false;
-      const target = board[r2][c2];
-      if (target && target[0] === color) return false;
-      const dr = r2 - r1;
-      const dc = c2 - c1;
-      const adr = Math.abs(dr);
-      const adc = Math.abs(dc);
-      const type = piece[1];
-
-      if (type === "P") {
-        const dir = color === "w" ? -1 : 1;
-        const startRow = color === "w" ? 6 : 1;
-        if (dc === 0 && !target) {
-          if (dr === dir) return true;
-          if (r1 === startRow && dr === 2 * dir && !board[r1 + dir][c1]) return true;
-        }
-        if (adc === 1 && dr === dir && target) return true;
-        return false;
-      }
-      if (type === "R") return (dr === 0 || dc === 0) && isPathClear(board, r1, c1, r2, c2);
-      if (type === "B") return adr === adc && isPathClear(board, r1, c1, r2, c2);
-      if (type === "Q") return (dr === 0 || dc === 0 || adr === adc) && isPathClear(board, r1, c1, r2, c2);
-      if (type === "N") return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
-      if (type === "K") return adr <= 1 && adc <= 1;
-      return false;
-    }
-
-    function renderTypingIndicator(room) {
-      const el = document.getElementById("typing-indicator");
-      if (!el) return;
-      const typingMap = room?.typing || {};
-      const now = Date.now();
-      const activeTypers = Object.entries(typingMap)
-        .filter(([name, ts]) => name.toLowerCase() !== state.username.toLowerCase() && typeof ts === "number" && now - ts < 5000)
-        .map(([name]) => name);
-      if (!activeTypers.length) {
-        el.classList.add("hidden");
-        el.textContent = "";
-      } else {
-        el.classList.remove("hidden");
-        el.textContent = activeTypers.length === 1
-          ? `${activeTypers[0]} is typing...`
-          : `${activeTypers.join(", ")} are typing...`;
-      }
-    }
-
-    function renderChessUI() {
-      const banner = document.getElementById("chess-challenge-banner");
-      const bannerText = document.getElementById("chess-challenge-text");
-      const modal = document.getElementById("chess-modal");
-      const boardEl = document.getElementById("chess-board");
-      const statusEl = document.getElementById("chess-status");
-      const playersEl = document.getElementById("chess-players");
-      const me = state.username.toLowerCase();
-
-      const pendingForMe = state.chessMatches.find(m => m.status === "pending" && String(m.black || "").toLowerCase() === me);
-      if (banner && bannerText) {
-        if (pendingForMe) {
-          bannerText.textContent = `${pendingForMe.white} challenged you to a chess match!`;
-          banner.classList.remove("hidden");
-          banner.dataset.matchId = pendingForMe.id;
-        } else {
-          banner.classList.add("hidden");
-          delete banner.dataset.matchId;
-        }
-      }
-
-      const activeMatch = state.chessMatches.find(m => m.id === state.activeChessId)
-        || state.chessMatches.find(m => m.status === "active" && (String(m.white || "").toLowerCase() === me || String(m.black || "").toLowerCase() === me));
-
-      if (!activeMatch) {
-        if (state.activeChessId) modal?.classList.add("hidden");
-        return;
-      }
-
-      if (activeMatch.status === "active") {
-        state.activeChessId = activeMatch.id;
-        modal?.classList.remove("hidden");
-      } else if (activeMatch.status === "finished" && state.activeChessId === activeMatch.id) {
-        statusEl.textContent = `Winner: ${activeMatch.winner} (${activeMatch.reason})`;
-      }
-
-      if (!boardEl) return;
-      let board = createInitialBoard();
-      try { board = JSON.parse(activeMatch.board); } catch {}
-      const isWhite = String(activeMatch.white || "").toLowerCase() === me;
-      const myColor = isWhite ? "w" : (String(activeMatch.black || "").toLowerCase() === me ? "b" : null);
-      const isMyTurn = activeMatch.status === "active" && myColor === activeMatch.turn;
-
-      if (statusEl && activeMatch.status === "active") {
-        statusEl.textContent = `${activeMatch.turn === "w" ? activeMatch.white + " (White)" : activeMatch.black + " (Black)"} to move`;
-      }
-      if (playersEl) {
-        playersEl.textContent = `White: ${activeMatch.white}  •  Black: ${activeMatch.black}  •  Moves: ${activeMatch.moveCount || 0}`;
-      }
-
-      const rows = isWhite ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
-      const cols = isWhite ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
-      boardEl.innerHTML = "";
-      for (const r of rows) {
-        for (const c of cols) {
-          const sq = document.createElement("button");
-          sq.type = "button";
-          const dark = (r + c) % 2 === 1;
-          const isSelected = state.selectedSquare && state.selectedSquare.r === r && state.selectedSquare.c === c;
-          sq.className = `flex items-center justify-center text-2xl leading-none transition ${
-            isSelected ? "bg-amber-300" : (dark ? "bg-slate-400/70" : "bg-slate-100")
-          }`;
-          const piece = board[r][c];
-          sq.textContent = piece ? (CHESS_GLYPHS[piece] || "") : "";
-          sq.addEventListener("click", async () => {
-            if (!isMyTurn || !state.activeRoom) return;
-            if (!state.selectedSquare) {
-              if (piece && piece[0] === myColor) {
-                state.selectedSquare = { r, c };
-                renderChessUI();
-              }
-              return;
-            }
-            const { r: r1, c: c1 } = state.selectedSquare;
-            state.selectedSquare = null;
-            if (r1 === r && c1 === c) {
-              renderChessUI();
-              return;
-            }
-            if (!isValidChessMove(board, r1, c1, r, c, myColor)) {
-              renderChessUI();
-              return;
-            }
-            const captured = board[r][c];
-            board[r][c] = board[r1][c1];
-            board[r1][c1] = null;
-            const nextTurn = myColor === "w" ? "b" : "w";
-            const nextMoves = (activeMatch.moveCount || 0) + 1;
-            if (captured && captured[1] === "K") {
-              const winner = myColor === "w" ? activeMatch.white : activeMatch.black;
-              const loser = myColor === "w" ? activeMatch.black : activeMatch.white;
-              await window.SQUADCHAT_CLOUD.updateChessMove(state.activeRoom.id, activeMatch.id, board, nextTurn, nextMoves, winner, "checkmate");
-              await window.SQUADCHAT_CLOUD.sendMessage(state.activeRoom.id, "Chess", `♟️ Match Result: ${winner} defeated ${loser} by king capture in ${nextMoves} moves!`);
-            } else {
-              await window.SQUADCHAT_CLOUD.updateChessMove(state.activeRoom.id, activeMatch.id, board, nextTurn, nextMoves);
-            }
-          });
-          boardEl.appendChild(sq);
-        }
-      }
-    }
 
     const profanityFilter = window["leo-profanity"] || window.leoProfanity || null;
     if (profanityFilter && typeof profanityFilter.loadDictionary === "function") {
@@ -1014,6 +994,210 @@
       toast.textContent = message;
       container.appendChild(toast);
       setTimeout(() => toast.remove(), 3400);
+    }
+
+    function updateGoldBadge() {
+      const el = document.getElementById("gold-amount");
+      if (el) el.textContent = String(state.gold);
+    }
+
+    function awardMatchGoldIfWinner(match) {
+      if (!match || match.status !== "finished" || !match.winner || !state.username) return;
+      if (String(match.winner).toLowerCase() !== state.username.toLowerCase()) return;
+      if (state.awardedMatches.includes(match.id)) return;
+      state.awardedMatches.push(match.id);
+      state.gold += CHESS_WIN_GOLD;
+      localStorage.setItem(STORAGE_KEYS.awardedMatches, JSON.stringify(state.awardedMatches));
+      localStorage.setItem(STORAGE_KEYS.gold, String(state.gold));
+      updateGoldBadge();
+      showToast(`+${CHESS_WIN_GOLD} Gold for winning chess!`, "success");
+    }
+
+    let previewingThemeId = null;
+
+    function applyTheme(themeId) {
+      const theme = SHOP_THEMES.find(t => t.id === themeId) || SHOP_THEMES[0];
+      if (!state.ownedThemes.includes(theme.id)) {
+        state.ownedThemes.push(theme.id);
+        localStorage.setItem(STORAGE_KEYS.ownedThemes, JSON.stringify(state.ownedThemes));
+      }
+      state.equippedTheme = theme.id;
+      localStorage.setItem(STORAGE_KEYS.equippedTheme, theme.id);
+      SHOP_THEMES.forEach(t => document.body.classList.remove(t.className));
+      document.body.classList.add(theme.className);
+      renderShopItems();
+      if (previewingThemeId) {
+        openThemePreviewChat(previewingThemeId);
+      }
+    }
+
+    function applyGiftedThemesFromRoom(room) {
+      if (!room || !state.username) return;
+      const giftedMap = room.giftedThemes && typeof room.giftedThemes === "object" ? room.giftedThemes : {};
+      const matchedKey = Object.keys(giftedMap).find(k => k.toLowerCase() === state.username.toLowerCase());
+      const list = matchedKey && Array.isArray(giftedMap[matchedKey]) ? giftedMap[matchedKey] : [];
+      if (!list.length) return;
+
+      let added = false;
+      for (const themeId of list) {
+        if (SHOP_THEMES.some(t => t.id === themeId) && !state.ownedThemes.includes(themeId)) {
+          state.ownedThemes.push(themeId);
+          added = true;
+        }
+      }
+      if (added) {
+        localStorage.setItem(STORAGE_KEYS.ownedThemes, JSON.stringify(state.ownedThemes));
+        renderShopItems();
+        showToast("An admin gifted you a new theme!", "success");
+      }
+    }
+
+    function renderAdminGiftControls() {
+      const box = document.getElementById("admin-gift-box");
+      const roomLabel = document.getElementById("admin-gift-room-label");
+      const memberSelect = document.getElementById("admin-gift-member");
+      const themeSelect = document.getElementById("admin-gift-theme");
+      if (!box || !memberSelect || !themeSelect) return;
+
+      if (!state.adminUnlocked || !state.activeRoom) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      box.classList.remove("hidden");
+      if (roomLabel) roomLabel.textContent = `Gifting in: ${state.activeRoom.name || "Group Chat"}`;
+
+      const members = Array.isArray(state.activeRoom.members) ? state.activeRoom.members : [];
+      const prevMember = memberSelect.value;
+      memberSelect.innerHTML = members.length
+        ? members.map(m => `<option value="${String(m).replace(/"/g, "&quot;")}">${m}</option>`).join("")
+        : '<option value="">No members</option>';
+      if (prevMember && members.includes(prevMember)) memberSelect.value = prevMember;
+
+      const prevTheme = themeSelect.value;
+      themeSelect.innerHTML = SHOP_THEMES
+        .filter(t => t.id !== "default")
+        .map(t => `<option value="${t.id}">${t.name}</option>`)
+        .join("");
+      if (prevTheme) themeSelect.value = prevTheme;
+    }
+
+    function renderShopItems() {
+      const container = document.getElementById("shop-items-list");
+      if (!container) return;
+
+      container.innerHTML = SHOP_THEMES.map(theme => {
+        const owned = state.ownedThemes.includes(theme.id);
+        const equipped = state.equippedTheme === theme.id;
+        const canAfford = state.gold >= theme.price;
+
+        const actionLabel = equipped
+          ? "Equipped"
+          : owned
+            ? "Equip"
+            : theme.price === 0
+              ? "Equip"
+              : `Buy (${theme.price})`;
+
+        const actionClass = equipped
+          ? "bg-emerald-100 text-emerald-800 cursor-default"
+          : owned || theme.price === 0
+            ? "bg-indigo-600 hover:bg-indigo-500 text-white"
+            : canAfford
+              ? "bg-amber-500 hover:bg-amber-400 text-white"
+              : "bg-slate-200 text-slate-500 cursor-not-allowed";
+
+        return `
+          <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-col gap-2.5 shadow-sm">
+            <div class="h-16 w-full rounded-lg border border-slate-200 ${theme.previewClass} relative overflow-hidden flex items-end p-2">
+              <span class="px-2 py-0.5 rounded-md bg-white/90 text-[10px] font-bold text-slate-800 shadow-sm">
+                ${theme.name}
+              </span>
+            </div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-slate-900 truncate">${theme.name}</div>
+                <div class="text-[11px] text-slate-500 truncate">${theme.desc}</div>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 shrink-0">
+                ${theme.price === 0 ? "Free" : `${theme.price} Gold`}
+              </span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+              <button type="button" data-preview-theme="${theme.id}" class="py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                Preview
+              </button>
+              <button type="button" data-buy-equip-theme="${theme.id}" ${equipped ? "disabled" : ""} class="py-1.5 rounded-lg text-xs font-bold transition ${actionClass}">
+                ${actionLabel}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-preview-theme]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          openThemePreviewChat(btn.getAttribute("data-preview-theme"));
+        });
+      });
+
+      container.querySelectorAll("[data-buy-equip-theme]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          handleBuyOrEquipTheme(btn.getAttribute("data-buy-equip-theme"));
+        });
+      });
+    }
+
+    function handleBuyOrEquipTheme(id) {
+      const theme = SHOP_THEMES.find(t => t.id === id);
+      if (!theme) return;
+      if (state.ownedThemes.includes(id)) {
+        applyTheme(id);
+        showToast(`Equipped ${theme.name}.`, "success");
+        return;
+      }
+      if (state.gold < theme.price) {
+        showToast(`Need ${theme.price} Gold for ${theme.name}.`, "error");
+        return;
+      }
+      state.gold -= theme.price;
+      if (!state.ownedThemes.includes(id)) {
+        state.ownedThemes.push(id);
+      }
+      localStorage.setItem(STORAGE_KEYS.gold, String(state.gold));
+      localStorage.setItem(STORAGE_KEYS.ownedThemes, JSON.stringify(state.ownedThemes));
+      updateGoldBadge();
+      applyTheme(id);
+      showToast(`Bought & equipped ${theme.name}!`, "success");
+    }
+
+    function openThemePreviewChat(themeId) {
+      const theme = SHOP_THEMES.find(t => t.id === themeId) || SHOP_THEMES[0];
+      previewingThemeId = theme.id;
+
+      const modal = document.getElementById("theme-preview-modal");
+      const stage = document.getElementById("theme-preview-stage");
+      const title = document.getElementById("theme-preview-title");
+      const actionBtn = document.getElementById("theme-preview-buy-equip-btn");
+      if (!modal || !stage || !title || !actionBtn) return;
+
+      SHOP_THEMES.forEach(t => stage.classList.remove(t.className));
+      stage.classList.add(theme.className);
+      title.textContent = `Preview: ${theme.name}`;
+
+      const owned = state.ownedThemes.includes(theme.id);
+      const equipped = state.equippedTheme === theme.id;
+      actionBtn.textContent = equipped ? "Equipped" : owned ? "Equip Theme" : `Buy (${theme.price} Gold)`;
+      actionBtn.disabled = equipped;
+      actionBtn.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+        equipped
+          ? "bg-emerald-100 text-emerald-800 cursor-default"
+          : owned
+            ? "bg-indigo-600 hover:bg-indigo-500 text-white"
+            : "bg-amber-500 hover:bg-amber-400 text-white"
+      }`;
+
+      modal.classList.remove("hidden");
     }
 
     function normalizeForModeration(text) {
@@ -1163,6 +1347,24 @@
       });
     }
 
+    function renderTypingIndicator(room) {
+      const el = document.getElementById("typing-indicator");
+      if (!el) return;
+      const typingMap = room?.typing && typeof room.typing === "object" ? room.typing : {};
+      const now = Date.now();
+      const activeTypers = Object.entries(typingMap)
+        .filter(([user, ts]) => user && user.toLowerCase() !== state.username.toLowerCase() && typeof ts === "number" && now - ts < 3500)
+        .map(([user]) => user);
+
+      if (!activeTypers.length) {
+        el.textContent = "";
+      } else if (activeTypers.length === 1) {
+        el.textContent = `${activeTypers[0]} is typing...`;
+      } else {
+        el.textContent = `${activeTypers.slice(0, 2).join(", ")} are typing...`;
+      }
+    }
+
     function renderMembers(room) {
       const ul = document.getElementById("member-list");
       const countEl = document.getElementById("member-count");
@@ -1171,13 +1373,13 @@
       countEl.textContent = String(members.length);
 
       ul.innerHTML = members.map(member => {
-        const isMe = String(member).toLowerCase() === state.username.toLowerCase();
-        const canKick = state.adminUnlocked && !isMe;
+        const isSelf = String(member).toLowerCase() === state.username.toLowerCase();
+        const canKick = state.adminUnlocked && !isSelf;
         return `
           <li class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
-            ${isMe
-              ? `<span class="text-slate-800 font-medium truncate">${member} (you)</span>`
-              : `<button type="button" data-challenge-member="${member}" class="text-left text-slate-800 hover:text-indigo-700 font-medium truncate hover:underline" title="Challenge ${member} to Chess">${member}</button>`}
+            <button type="button" ${isSelf ? "disabled" : `data-challenge-member="${member}"`} class="text-left text-slate-800 font-medium truncate ${isSelf ? "cursor-default" : "hover:text-indigo-700 hover:underline"}">
+              ${member}
+            </button>
             ${canKick ? `<button type="button" data-kick-member="${member}" class="text-[11px] font-semibold text-rose-700 hover:underline shrink-0">Kick</button>` : ""}
           </li>
         `;
@@ -1188,8 +1390,13 @@
           const target = btn.getAttribute("data-challenge-member");
           if (!state.activeRoom || !target || !window.SQUADCHAT_CLOUD?.enabled) return;
           if (!consumeActionRateLimit("admin_action", MAX_ACTIONS_PER_MINUTE, "challenges")) return;
-          await window.SQUADCHAT_CLOUD.createChessChallenge(state.activeRoom.id, state.username, target, createInitialBoard());
-          showToast(`Challenged ${target} to chess!`, "success");
+          try {
+            await window.SQUADCHAT_CLOUD.createChessChallenge(state.activeRoom.id, state.username, target, createInitialBoard());
+            showToast(`Challenged ${target} to chess!`, "success");
+          } catch (err) {
+            console.error("Chess challenge failed:", err);
+            showToast("Chess challenge failed (check Firestore rules).", "error");
+          }
         });
       });
 
@@ -1217,13 +1424,10 @@
         return;
       }
       container.innerHTML = messages.map(m => {
-        const isChessResult = String(m.username || "") === "Chess";
-        if (isChessResult) {
+        if (m.kind === "chess-result") {
           return `
-            <div class="flex justify-center">
-              <div class="px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-800">
-                ${String(m.text || "").replace(/</g, "&lt;")}
-              </div>
+            <div class="my-1 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs font-semibold text-center">
+              ${String(m.text || "").replace(/</g, "&lt;")}
             </div>
           `;
         }
@@ -1243,19 +1447,238 @@
       container.scrollTop = container.scrollHeight;
     }
 
+    function formatChessElapsed(startedAtMs) {
+      const sec = Math.max(0, Math.floor((Date.now() - (startedAtMs || Date.now())) / 1000));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function stopChessTimer() {
+      if (state.chessTimerInterval) {
+        clearInterval(state.chessTimerInterval);
+        state.chessTimerInterval = null;
+      }
+    }
+
+    function startChessTimer(match) {
+      stopChessTimer();
+      const timerEl = document.getElementById("chess-timer");
+      const update = () => {
+        if (timerEl) timerEl.textContent = formatChessElapsed(match?.startedAtMs);
+      };
+      update();
+      state.chessTimerInterval = setInterval(update, 1000);
+    }
+
+    function closeChessModal() {
+      stopChessTimer();
+      state.selectedSquare = null;
+      state.activeChessMatch = null;
+      document.getElementById("chess-modal")?.classList.add("hidden");
+    }
+
+    function isValidChessMove(board, fromR, fromC, toR, toC) {
+      if (fromR === toR && fromC === toC) return false;
+      const piece = board[fromR]?.[fromC];
+      if (!piece) return false;
+      const color = piece[0];
+      const type = piece[1];
+      const target = board[toR]?.[toC];
+      if (target && target[0] === color) return false;
+
+      const dr = toR - fromR;
+      const dc = toC - fromC;
+      const adr = Math.abs(dr);
+      const adc = Math.abs(dc);
+
+      const pathClear = () => {
+        const stepR = Math.sign(dr);
+        const stepC = Math.sign(dc);
+        let r = fromR + stepR;
+        let c = fromC + stepC;
+        while (r !== toR || c !== toC) {
+          if (board[r][c]) return false;
+          r += stepR;
+          c += stepC;
+        }
+        return true;
+      };
+
+      if (type === "P") {
+        const dir = color === "w" ? -1 : 1;
+        const startRow = color === "w" ? 6 : 1;
+        if (dc === 0 && !target) {
+          if (dr === dir) return true;
+          if (fromR === startRow && dr === dir * 2 && !board[fromR + dir][fromC]) return true;
+        }
+        if (adc === 1 && dr === dir && target) return true;
+        return false;
+      }
+      if (type === "N") return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+      if (type === "B") return adr === adc && pathClear();
+      if (type === "R") return (dr === 0 || dc === 0) && pathClear();
+      if (type === "Q") return ((adr === adc) || (dr === 0 || dc === 0)) && pathClear();
+      if (type === "K") return adr <= 1 && adc <= 1;
+      return false;
+    }
+
+    function renderChessModal(match) {
+      const modal = document.getElementById("chess-modal");
+      const boardEl = document.getElementById("chess-board");
+      const titleEl = document.getElementById("chess-title");
+      const statusEl = document.getElementById("chess-status");
+      if (!modal || !boardEl || !match) return;
+
+      if (match.status === "finished") {
+        awardMatchGoldIfWinner(match);
+        closeChessModal();
+        return;
+      }
+
+      state.activeChessMatch = match;
+      modal.classList.remove("hidden");
+      startChessTimer(match);
+
+      const isBlack = String(match.black || "").toLowerCase() === state.username.toLowerCase();
+      const myColor = isBlack ? "b" : "w";
+      const turnText = match.turn === "w" ? `${match.white} (White)` : `${match.black} (Black)`;
+      titleEl.textContent = `${match.white} vs ${match.black}`;
+      statusEl.textContent = `Turn: ${turnText} • Moves: ${match.moves || 0}`;
+
+      let board;
+      try { board = JSON.parse(match.boardJson || "[]"); } catch { board = createInitialBoard(); }
+
+      const rows = isBlack ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+      const cols = isBlack ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+
+      boardEl.innerHTML = rows.map(r => cols.map(c => {
+        const piece = board[r]?.[c];
+        const isLight = (r + c) % 2 === 0;
+        const selected = state.selectedSquare && state.selectedSquare.r === r && state.selectedSquare.c === c;
+        const imgUrl = piece ? `https://images.chesscomfiles.com/chess-themes/pieces/neo/150/${piece.toLowerCase()}.png` : "";
+        return `
+          <button
+            type="button"
+            data-chess-r="${r}"
+            data-chess-c="${c}"
+            class="chess-sq ${isLight ? "bg-[#eeeed2]" : "bg-[#769656]"} ${selected ? "ring-4 ring-inset ring-amber-400" : ""}"
+          >
+            ${piece ? `<img src="${imgUrl}" alt="${piece}" onerror="this.outerHTML='<span class=\\'text-2xl sm:text-3xl leading-none\\'>${CHESS_GLYPHS[piece] || piece}</span>'" />` : ""}
+          </button>
+        `;
+      }).join("")).join("");
+
+      boardEl.querySelectorAll("[data-chess-r]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (match.status !== "active" || match.turn !== myColor || !state.activeRoom) return;
+          const r = Number(btn.getAttribute("data-chess-r"));
+          const c = Number(btn.getAttribute("data-chess-c"));
+          const piece = board[r]?.[c];
+
+          if (!state.selectedSquare) {
+            if (piece && piece[0] === myColor) {
+              state.selectedSquare = { r, c };
+              renderChessModal(match);
+            }
+            return;
+          }
+
+          const { r: fromR, c: fromC } = state.selectedSquare;
+          if (fromR === r && fromC === c) {
+            state.selectedSquare = null;
+            renderChessModal(match);
+            return;
+          }
+
+          if (piece && piece[0] === myColor) {
+            state.selectedSquare = { r, c };
+            renderChessModal(match);
+            return;
+          }
+
+          if (!isValidChessMove(board, fromR, fromC, r, c)) {
+            showToast("Illegal chess move.", "error");
+            return;
+          }
+
+          const target = board[r][c];
+          const capturedKing = target && target[1] === "K";
+          board[r][c] = board[fromR][fromC];
+          board[fromR][fromC] = null;
+          state.selectedSquare = null;
+
+          const nextMoves = (match.moves || 0) + 1;
+          if (capturedKing) {
+            const winner = state.username;
+            const loser = myColor === "w" ? match.black : match.white;
+            const elapsed = formatChessElapsed(match.startedAtMs);
+            await window.SQUADCHAT_CLOUD.updateChessMatch(state.activeRoom.id, match.id, {
+              boardJson: JSON.stringify(board),
+              moves: nextMoves,
+              status: "finished",
+              winner,
+              reason: "King captured"
+            });
+            await window.SQUADCHAT_CLOUD.sendMessage(
+              state.activeRoom.id,
+              "Chess",
+              `♟️ Match Result: ${winner} defeated ${loser} by King capture (${nextMoves} moves, ${elapsed}) • +${CHESS_WIN_GOLD} Gold`,
+              "chess-result"
+            );
+          } else {
+            await window.SQUADCHAT_CLOUD.updateChessMatch(state.activeRoom.id, match.id, {
+              boardJson: JSON.stringify(board),
+              turn: myColor === "w" ? "b" : "w",
+              moves: nextMoves
+            });
+          }
+        });
+      });
+    }
+
+    function handleChessMatchesSnapshot(matches) {
+      const banner = document.getElementById("chess-challenge-banner");
+      const bannerText = document.getElementById("chess-challenge-text");
+      const me = state.username.toLowerCase();
+
+      const pendingForMe = matches.find(m => m.status === "pending" && String(m.black || "").toLowerCase() === me);
+      state.incomingChallenge = pendingForMe || null;
+      if (banner && bannerText) {
+        if (pendingForMe) {
+          bannerText.textContent = `${pendingForMe.white} challenged you to a chess match.`;
+          banner.classList.remove("hidden");
+        } else {
+          banner.classList.add("hidden");
+        }
+      }
+
+      const myActive = matches.find(m =>
+        (m.status === "active" || m.status === "pending") &&
+        (String(m.white || "").toLowerCase() === me || String(m.black || "").toLowerCase() === me) &&
+        (state.activeChessMatch?.id === m.id || m.status === "active")
+      );
+
+      if (myActive && myActive.status === "active") {
+        renderChessModal(myActive);
+      } else if (state.activeChessMatch) {
+        const updated = matches.find(m => m.id === state.activeChessMatch.id);
+        if (!updated || updated.status === "finished" || updated.status === "declined") {
+          if (updated?.status === "finished") awardMatchGoldIfWinner(updated);
+          closeChessModal();
+        }
+      }
+    }
+
     function showLobby() {
+      closeChessModal();
       if (window.SQUADCHAT_CLOUD?.unsubscribeRoom) window.SQUADCHAT_CLOUD.unsubscribeRoom();
       state.activeRoom = null;
       state.messages = [];
-      state.chessMatches = [];
-      state.activeChessId = null;
-      state.selectedSquare = null;
       document.getElementById("chat-view")?.classList.add("hidden");
       document.getElementById("landing-view")?.classList.remove("hidden");
       document.getElementById("leave-room-btn")?.classList.add("hidden");
-      document.getElementById("chess-modal")?.classList.add("hidden");
-      document.getElementById("chess-challenge-banner")?.classList.add("hidden");
-      document.getElementById("typing-indicator")?.classList.add("hidden");
+      renderAdminGiftControls();
       renderJoinedRooms();
     }
 
@@ -1304,6 +1727,8 @@
 
       renderMembers(room);
       renderTypingIndicator(room);
+      applyGiftedThemesFromRoom(room);
+      renderAdminGiftControls();
 
       if (window.SQUADCHAT_CLOUD?.enabled) {
         window.SQUADCHAT_CLOUD.subscribeRoom(
@@ -1312,6 +1737,8 @@
             state.activeRoom = updatedRoom;
             renderMembers(updatedRoom);
             renderTypingIndicator(updatedRoom);
+            applyGiftedThemesFromRoom(updatedRoom);
+            renderAdminGiftControls();
             if (!isUserInRoom(updatedRoom)) {
               state.joinedRoomIds = state.joinedRoomIds.filter(id => id !== updatedRoom.id);
               saveJoinedRooms();
@@ -1324,12 +1751,7 @@
             renderMessages(msgs);
           }
         );
-        if (window.SQUADCHAT_CLOUD.subscribeChess) {
-          window.SQUADCHAT_CLOUD.subscribeChess(room.id, (matches) => {
-            state.chessMatches = matches;
-            renderChessUI();
-          });
-        }
+        window.SQUADCHAT_CLOUD.subscribeChessMatches(room.id, handleChessMatchesSnapshot);
       } else {
         renderMessages([]);
       }
@@ -1454,7 +1876,10 @@
 
     window.onLiveRoomsUpdated = () => {
       renderJoinedRooms();
-      if (state.adminUnlocked) renderAdminRooms();
+      if (state.adminUnlocked) {
+        renderAdminRooms();
+        renderAdminGiftControls();
+      }
     };
 
     // Stealth Gate + Desmos Toggle
@@ -1569,6 +1994,62 @@
     on("leave-room-btn", "click", showLobby);
     on("leave-gc-btn", "click", leaveActiveGroupChat);
 
+    // Shop controls
+    on("shop-open-btn", "click", () => {
+      renderShopItems();
+      document.getElementById("shop-modal")?.classList.remove("hidden");
+    });
+    on("close-shop-btn", "click", () => {
+      applyTheme(state.equippedTheme);
+      document.getElementById("shop-modal")?.classList.add("hidden");
+    });
+    on("close-theme-preview-btn", "click", () => {
+      previewingThemeId = null;
+      document.getElementById("theme-preview-modal")?.classList.add("hidden");
+    });
+    on("theme-preview-buy-equip-btn", "click", () => {
+      if (!previewingThemeId) return;
+      handleBuyOrEquipTheme(previewingThemeId);
+      openThemePreviewChat(previewingThemeId);
+    });
+
+    // Chess challenge & match controls
+    on("accept-chess-btn", "click", async () => {
+      const ch = state.incomingChallenge;
+      if (!ch || !state.activeRoom || !window.SQUADCHAT_CLOUD?.enabled) return;
+      await window.SQUADCHAT_CLOUD.updateChessMatch(state.activeRoom.id, ch.id, { status: "active" });
+      renderChessModal({ ...ch, status: "active" });
+    });
+
+    on("decline-chess-btn", "click", async () => {
+      const ch = state.incomingChallenge;
+      if (!ch || !state.activeRoom || !window.SQUADCHAT_CLOUD?.enabled) return;
+      await window.SQUADCHAT_CLOUD.updateChessMatch(state.activeRoom.id, ch.id, { status: "declined" });
+      document.getElementById("chess-challenge-banner")?.classList.add("hidden");
+    });
+
+    on("chess-forfeit-btn", "click", async () => {
+      const m = state.activeChessMatch;
+      if (!m || !state.activeRoom || !window.SQUADCHAT_CLOUD?.enabled) return;
+      const isWhite = String(m.white || "").toLowerCase() === state.username.toLowerCase();
+      const winner = isWhite ? m.black : m.white;
+      const elapsed = formatChessElapsed(m.startedAtMs);
+      await window.SQUADCHAT_CLOUD.updateChessMatch(state.activeRoom.id, m.id, {
+        status: "finished",
+        winner,
+        reason: "Forfeit"
+      });
+      await window.SQUADCHAT_CLOUD.sendMessage(
+        state.activeRoom.id,
+        "Chess",
+        `♟️ Match Result: ${winner} won by forfeit (${state.username} forfeited, ${m.moves || 0} moves, ${elapsed}) • +${CHESS_WIN_GOLD} Gold`,
+        "chess-result"
+      );
+      closeChessModal();
+    });
+
+    on("chess-close-btn", "click", closeChessModal);
+
     // Username modal controls
     on("user-badge-btn", "click", () => {
       const modal = document.getElementById("username-modal");
@@ -1659,6 +2140,21 @@
       await attemptJoinByCode(code);
     });
 
+    on("message-input", "input", () => {
+      if (!state.activeRoom || !state.username || !window.SQUADCHAT_CLOUD?.enabled) return;
+      const now = Date.now();
+      if (now - state.lastTypingSentAt > 1800) {
+        state.lastTypingSentAt = now;
+        window.SQUADCHAT_CLOUD.setTyping(state.activeRoom.id, state.username, true).catch(() => {});
+      }
+      if (state.typingClearTimer) clearTimeout(state.typingClearTimer);
+      state.typingClearTimer = setTimeout(() => {
+        if (state.activeRoom && state.username && window.SQUADCHAT_CLOUD?.enabled) {
+          window.SQUADCHAT_CLOUD.setTyping(state.activeRoom.id, state.username, false).catch(() => {});
+        }
+      }, 2400);
+    });
+
     on("message-form", "submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("message-input");
@@ -1670,62 +2166,20 @@
       if (!consumeActionRateLimit("send_message", MAX_MESSAGES_PER_MINUTE, "sending messages")) return;
 
       if (window.SQUADCHAT_CLOUD?.enabled) {
-        await window.SQUADCHAT_CLOUD.sendMessage(state.activeRoom.id, state.username, text);
-        window.SQUADCHAT_CLOUD.setTyping(state.activeRoom.id, state.username, false);
+        await window.SQUADCHAT_CLOUD.sendMessage(state.activeRoom.id, state.username, text, "chat");
+        window.SQUADCHAT_CLOUD.setTyping(state.activeRoom.id, state.username, false).catch(() => {});
         state.lastSentAt = Date.now();
         state.lastSentText = text;
         input.value = "";
       }
     });
 
-    // Throttled typing indicator (max 1 write every 2.5s)
-    on("message-input", "input", () => {
-      if (!state.activeRoom || !window.SQUADCHAT_CLOUD?.enabled) return;
-      const now = Date.now();
-      if (now - state.lastTypingSentAt > 2500) {
-        state.lastTypingSentAt = now;
-        window.SQUADCHAT_CLOUD.setTyping(state.activeRoom.id, state.username, true);
-      }
-      if (state.typingStopTimer) clearTimeout(state.typingStopTimer);
-      state.typingStopTimer = setTimeout(() => {
-        if (state.activeRoom && window.SQUADCHAT_CLOUD?.enabled) {
-          window.SQUADCHAT_CLOUD.setTyping(state.activeRoom.id, state.username, false);
-        }
-      }, 3500);
-    });
-
-    // Chess banner & modal controls
-    on("chess-accept-btn", "click", async () => {
-      const matchId = document.getElementById("chess-challenge-banner")?.dataset.matchId;
-      if (!matchId || !state.activeRoom) return;
-      state.activeChessId = matchId;
-      await window.SQUADCHAT_CLOUD.respondChessChallenge(state.activeRoom.id, matchId, true);
-      showToast("Chess match started!", "success");
-    });
-    on("chess-decline-btn", "click", async () => {
-      const matchId = document.getElementById("chess-challenge-banner")?.dataset.matchId;
-      if (!matchId || !state.activeRoom) return;
-      await window.SQUADCHAT_CLOUD.respondChessChallenge(state.activeRoom.id, matchId, false);
-      showToast("Challenge declined.", "info");
-    });
-    on("chess-close-btn", "click", () => {
-      document.getElementById("chess-modal")?.classList.add("hidden");
-    });
-    on("chess-forfeit-btn", "click", async () => {
-      const match = state.chessMatches.find(m => m.id === state.activeChessId && m.status === "active");
-      if (!match || !state.activeRoom) return;
-      const me = state.username.toLowerCase();
-      const loser = state.username;
-      const winner = String(match.white || "").toLowerCase() === me ? match.black : match.white;
-      await window.SQUADCHAT_CLOUD.forfeitChessMatch(state.activeRoom.id, match.id, winner, loser);
-      await window.SQUADCHAT_CLOUD.sendMessage(state.activeRoom.id, "Chess", `♟️ Match Result: ${winner} won by forfeit against ${loser} after ${match.moveCount || 0} moves.`);
-      state.activeChessId = null;
-      document.getElementById("chess-modal")?.classList.add("hidden");
-    });
-
     on("admin-open-btn", "click", () => {
       document.getElementById("admin-modal")?.classList.remove("hidden");
-      if (state.adminUnlocked) startAdminPeriodClearTimer();
+      if (state.adminUnlocked) {
+        startAdminPeriodClearTimer();
+        renderAdminGiftControls();
+      }
     });
     on("close-admin-btn", "click", () => document.getElementById("admin-modal")?.classList.add("hidden"));
     on("admin-login-btn", "click", () => {
@@ -1737,11 +2191,28 @@
       document.getElementById("admin-open-btn")?.classList.remove("hidden");
       startAdminPeriodClearTimer();
       renderAdminRooms();
+      renderAdminGiftControls();
       renderJoinedRooms();
       if (state.activeRoom?.code) {
         const codeEl = document.getElementById("room-code-display");
         codeEl.textContent = `CODE: ${state.activeRoom.code}`;
         codeEl.classList.remove("hidden");
+      }
+    });
+
+    on("admin-gift-btn", "click", async () => {
+      if (!state.adminUnlocked || !state.activeRoom || !window.SQUADCHAT_CLOUD?.enabled) return;
+      const recipient = document.getElementById("admin-gift-member")?.value || "";
+      const themeId = document.getElementById("admin-gift-theme")?.value || "";
+      if (!recipient || !themeId) return;
+      if (!consumeActionRateLimit("admin_action", MAX_ACTIONS_PER_MINUTE, "actions")) return;
+      try {
+        await window.SQUADCHAT_CLOUD.giftThemeToMember(state.activeRoom.id, recipient, themeId);
+        const theme = SHOP_THEMES.find(t => t.id === themeId);
+        showToast(`Gifted ${theme?.name || themeId} to ${recipient}!`, "success");
+      } catch (err) {
+        console.error("Failed to gift theme:", err);
+        showToast("Failed to gift theme.", "error");
       }
     });
 
@@ -1785,8 +2256,13 @@
     });
 
     updateUserBadge();
+    updateGoldBadge();
+    applyTheme(state.equippedTheme);
     renderJoinedRooms();
     setInterval(maybeRunScheduledPeriodClear, 5000);
+    setInterval(() => {
+      if (state.activeRoom) renderTypingIndicator(state.activeRoom);
+    }, 1500);
   </script>
 </body>
 </html>
