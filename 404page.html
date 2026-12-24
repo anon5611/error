@@ -217,7 +217,19 @@
       </aside>
 
       <div class="lg:col-span-8 glass rounded-2xl flex flex-col overflow-hidden">
+        <!-- Incoming Chess Challenge Banner -->
+        <div id="chess-challenge-banner" class="hidden px-4 py-2.5 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-semibold text-indigo-900" id="chess-challenge-text">Challenge!</div>
+          <div class="flex items-center gap-2">
+            <button id="chess-accept-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Accept</button>
+            <button id="chess-decline-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition">Decline</button>
+          </div>
+        </div>
+
         <div id="messages-container" class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[62vh]"></div>
+
+        <!-- Typing Indicator -->
+        <div id="typing-indicator" class="hidden px-4 py-1 text-[11px] font-medium text-slate-500 bg-slate-50/90 border-t border-slate-100"></div>
 
         <form id="message-form" class="p-3 border-t border-slate-200 flex items-center gap-2 bg-slate-50/90">
           <input id="message-input" type="text" maxlength="500" autocomplete="off" placeholder="Send a message..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500" />
@@ -228,6 +240,24 @@
       </div>
     </section>
   </main>
+
+  <!-- Chess Match Modal -->
+  <div id="chess-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-md p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Chess Match</h3>
+          <p id="chess-status" class="text-xs text-slate-600">White to move</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="chess-forfeit-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition">Forfeit</button>
+          <button id="chess-close-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Close</button>
+        </div>
+      </div>
+      <div id="chess-board" class="grid grid-cols-8 w-full aspect-square border border-slate-300 rounded-xl overflow-hidden select-none"></div>
+      <p id="chess-players" class="text-[11px] text-slate-500 text-center"></p>
+    </div>
+  </div>
 
   <!-- Username Modal -->
   <div id="username-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
@@ -337,6 +367,7 @@
         let msgUnsub = null;
         let roomUnsub = null;
         let roomsListUnsub = null;
+        let chessUnsub = null;
 
         function randCode() {
           const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -456,6 +487,62 @@
               username, text, time, createdAt: serverTimestamp()
             });
           },
+          async setTyping(roomId, username, isTyping) {
+            if (!roomId || !username) return;
+            try {
+              await updateDoc(doc(db, "rooms", roomId), {
+                [`typing.${username}`]: isTyping ? Date.now() : 0
+              });
+            } catch {}
+          },
+          async createChessChallenge(roomId, white, black, initialBoard) {
+            const ref = await addDoc(collection(db, "rooms", roomId, "chess"), {
+              white,
+              black,
+              turn: "w",
+              status: "pending",
+              board: JSON.stringify(initialBoard),
+              moveCount: 0,
+              createdAt: serverTimestamp()
+            });
+            return ref.id;
+          },
+          async respondChessChallenge(roomId, matchId, accept) {
+            await updateDoc(doc(db, "rooms", roomId, "chess", matchId), {
+              status: accept ? "active" : "declined",
+              updatedAt: serverTimestamp()
+            });
+          },
+          async updateChessMove(roomId, matchId, board, nextTurn, moveCount, winner = null, reason = null) {
+            const payload = {
+              board: JSON.stringify(board),
+              turn: nextTurn,
+              moveCount,
+              updatedAt: serverTimestamp()
+            };
+            if (winner) {
+              payload.status = "finished";
+              payload.winner = winner;
+              payload.reason = reason || "win";
+            }
+            await updateDoc(doc(db, "rooms", roomId, "chess", matchId), payload);
+          },
+          async forfeitChessMatch(roomId, matchId, winner, loser) {
+            await updateDoc(doc(db, "rooms", roomId, "chess", matchId), {
+              status: "finished",
+              winner,
+              loser,
+              reason: "forfeit",
+              updatedAt: serverTimestamp()
+            });
+          },
+          subscribeChess(roomId, onMatches) {
+            if (chessUnsub) chessUnsub();
+            chessUnsub = onSnapshot(
+              collection(db, "rooms", roomId, "chess"),
+              (snap) => onMatches(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+            );
+          },
           async fetchRoomOnce(roomId) {
             const snap = await getDoc(doc(db, "rooms", roomId));
             return snap.exists() ? { id: snap.id, members: [], ...snap.data() } : null;
@@ -474,6 +561,7 @@
           unsubscribeRoom() {
             if (msgUnsub) { msgUnsub(); msgUnsub = null; }
             if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+            if (chessUnsub) { chessUnsub(); chessUnsub = null; }
           }
         };
 
@@ -698,8 +786,194 @@
       adminUnlocked: false,
       unlockedThisSession: false,
       lastSentAt: 0,
-      lastSentText: ""
+      lastSentText: "",
+      chessMatches: [],
+      activeChessId: null,
+      selectedSquare: null,
+      lastTypingSentAt: 0,
+      typingStopTimer: null
     };
+
+    const CHESS_GLYPHS = {
+      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+    };
+
+    function createInitialBoard() {
+      return [
+        ["bR","bN","bB","bQ","bK","bB","bN","bR"],
+        ["bP","bP","bP","bP","bP","bP","bP","bP"],
+        [null,null,null,null,null,null,null,null],
+        [null,null,null,null,null,null,null,null],
+        [null,null,null,null,null,null,null,null],
+        [null,null,null,null,null,null,null,null],
+        ["wP","wP","wP","wP","wP","wP","wP","wP"],
+        ["wR","wN","wB","wQ","wK","wB","wN","wR"]
+      ];
+    }
+
+    function isPathClear(board, r1, c1, r2, c2) {
+      const dr = Math.sign(r2 - r1);
+      const dc = Math.sign(c2 - c1);
+      let r = r1 + dr;
+      let c = c1 + dc;
+      while (r !== r2 || c !== c2) {
+        if (board[r][c]) return false;
+        r += dr;
+        c += dc;
+      }
+      return true;
+    }
+
+    function isValidChessMove(board, r1, c1, r2, c2, color) {
+      const piece = board[r1][c1];
+      if (!piece || piece[0] !== color) return false;
+      const target = board[r2][c2];
+      if (target && target[0] === color) return false;
+      const dr = r2 - r1;
+      const dc = c2 - c1;
+      const adr = Math.abs(dr);
+      const adc = Math.abs(dc);
+      const type = piece[1];
+
+      if (type === "P") {
+        const dir = color === "w" ? -1 : 1;
+        const startRow = color === "w" ? 6 : 1;
+        if (dc === 0 && !target) {
+          if (dr === dir) return true;
+          if (r1 === startRow && dr === 2 * dir && !board[r1 + dir][c1]) return true;
+        }
+        if (adc === 1 && dr === dir && target) return true;
+        return false;
+      }
+      if (type === "R") return (dr === 0 || dc === 0) && isPathClear(board, r1, c1, r2, c2);
+      if (type === "B") return adr === adc && isPathClear(board, r1, c1, r2, c2);
+      if (type === "Q") return (dr === 0 || dc === 0 || adr === adc) && isPathClear(board, r1, c1, r2, c2);
+      if (type === "N") return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+      if (type === "K") return adr <= 1 && adc <= 1;
+      return false;
+    }
+
+    function renderTypingIndicator(room) {
+      const el = document.getElementById("typing-indicator");
+      if (!el) return;
+      const typingMap = room?.typing || {};
+      const now = Date.now();
+      const activeTypers = Object.entries(typingMap)
+        .filter(([name, ts]) => name.toLowerCase() !== state.username.toLowerCase() && typeof ts === "number" && now - ts < 5000)
+        .map(([name]) => name);
+      if (!activeTypers.length) {
+        el.classList.add("hidden");
+        el.textContent = "";
+      } else {
+        el.classList.remove("hidden");
+        el.textContent = activeTypers.length === 1
+          ? `${activeTypers[0]} is typing...`
+          : `${activeTypers.join(", ")} are typing...`;
+      }
+    }
+
+    function renderChessUI() {
+      const banner = document.getElementById("chess-challenge-banner");
+      const bannerText = document.getElementById("chess-challenge-text");
+      const modal = document.getElementById("chess-modal");
+      const boardEl = document.getElementById("chess-board");
+      const statusEl = document.getElementById("chess-status");
+      const playersEl = document.getElementById("chess-players");
+      const me = state.username.toLowerCase();
+
+      const pendingForMe = state.chessMatches.find(m => m.status === "pending" && String(m.black || "").toLowerCase() === me);
+      if (banner && bannerText) {
+        if (pendingForMe) {
+          bannerText.textContent = `${pendingForMe.white} challenged you to a chess match!`;
+          banner.classList.remove("hidden");
+          banner.dataset.matchId = pendingForMe.id;
+        } else {
+          banner.classList.add("hidden");
+          delete banner.dataset.matchId;
+        }
+      }
+
+      const activeMatch = state.chessMatches.find(m => m.id === state.activeChessId)
+        || state.chessMatches.find(m => m.status === "active" && (String(m.white || "").toLowerCase() === me || String(m.black || "").toLowerCase() === me));
+
+      if (!activeMatch) {
+        if (state.activeChessId) modal?.classList.add("hidden");
+        return;
+      }
+
+      if (activeMatch.status === "active") {
+        state.activeChessId = activeMatch.id;
+        modal?.classList.remove("hidden");
+      } else if (activeMatch.status === "finished" && state.activeChessId === activeMatch.id) {
+        statusEl.textContent = `Winner: ${activeMatch.winner} (${activeMatch.reason})`;
+      }
+
+      if (!boardEl) return;
+      let board = createInitialBoard();
+      try { board = JSON.parse(activeMatch.board); } catch {}
+      const isWhite = String(activeMatch.white || "").toLowerCase() === me;
+      const myColor = isWhite ? "w" : (String(activeMatch.black || "").toLowerCase() === me ? "b" : null);
+      const isMyTurn = activeMatch.status === "active" && myColor === activeMatch.turn;
+
+      if (statusEl && activeMatch.status === "active") {
+        statusEl.textContent = `${activeMatch.turn === "w" ? activeMatch.white + " (White)" : activeMatch.black + " (Black)"} to move`;
+      }
+      if (playersEl) {
+        playersEl.textContent = `White: ${activeMatch.white}  •  Black: ${activeMatch.black}  •  Moves: ${activeMatch.moveCount || 0}`;
+      }
+
+      const rows = isWhite ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
+      const cols = isWhite ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
+      boardEl.innerHTML = "";
+      for (const r of rows) {
+        for (const c of cols) {
+          const sq = document.createElement("button");
+          sq.type = "button";
+          const dark = (r + c) % 2 === 1;
+          const isSelected = state.selectedSquare && state.selectedSquare.r === r && state.selectedSquare.c === c;
+          sq.className = `flex items-center justify-center text-2xl leading-none transition ${
+            isSelected ? "bg-amber-300" : (dark ? "bg-slate-400/70" : "bg-slate-100")
+          }`;
+          const piece = board[r][c];
+          sq.textContent = piece ? (CHESS_GLYPHS[piece] || "") : "";
+          sq.addEventListener("click", async () => {
+            if (!isMyTurn || !state.activeRoom) return;
+            if (!state.selectedSquare) {
+              if (piece && piece[0] === myColor) {
+                state.selectedSquare = { r, c };
+                renderChessUI();
+              }
+              return;
+            }
+            const { r: r1, c: c1 } = state.selectedSquare;
+            state.selectedSquare = null;
+            if (r1 === r && c1 === c) {
+              renderChessUI();
+              return;
+            }
+            if (!isValidChessMove(board, r1, c1, r, c, myColor)) {
+              renderChessUI();
+              return;
+            }
+            const captured = board[r][c];
+            board[r][c] = board[r1][c1];
+            board[r1][c1] = null;
+            const nextTurn = myColor === "w" ? "b" : "w";
+            const nextMoves = (activeMatch.moveCount || 0) + 1;
+            if (captured && captured[1] === "K") {
+              const winner = myColor === "w" ? activeMatch.white : activeMatch.black;
+              const loser = myColor === "w" ? activeMatch.black : activeMatch.white;
+              await window.SQUADCHAT_CLOUD.updateChessMove(state.activeRoom.id, activeMatch.id, board, nextTurn, nextMoves, winner, "checkmate");
+              await window.SQUADCHAT_CLOUD.sendMessage(state.activeRoom.id, "Chess", `♟️ Match Result: ${winner} defeated ${loser} by king capture in ${nextMoves} moves!`);
+            } else {
+              await window.SQUADCHAT_CLOUD.updateChessMove(state.activeRoom.id, activeMatch.id, board, nextTurn, nextMoves);
+            }
+          });
+          boardEl.appendChild(sq);
+        }
+      }
+    }
 
     const profanityFilter = window["leo-profanity"] || window.leoProfanity || null;
     if (profanityFilter && typeof profanityFilter.loadDictionary === "function") {
@@ -787,7 +1061,6 @@
         }
       }
 
-      // Substring stems catch obfuscated compounds (e.g. "f u c k", "fuuuuck")
       const stems = [
         "fuck", "fuk", "fck", "phuck", "shit", "shyt", "bitch", "biatch", "asshole",
         "dumbass", "jackass", "dipshit", "bullshit", "shithead", "motherfucker",
@@ -807,7 +1080,6 @@
         return true;
       }
 
-      // Exact short words (avoid blocking harmless substrings like "classic" or "hello")
       const exactWords = new Set([
         "ass", "azz", "fag", "hoe", "crap", "damn", "hell", "piss", "pissed",
         "sex", "porn", "tits", "anal", "cock", "dick", "prick", "coon", "wtf",
@@ -899,14 +1171,27 @@
       countEl.textContent = String(members.length);
 
       ul.innerHTML = members.map(member => {
-        const canKick = state.adminUnlocked && String(member).toLowerCase() !== state.username.toLowerCase();
+        const isMe = String(member).toLowerCase() === state.username.toLowerCase();
+        const canKick = state.adminUnlocked && !isMe;
         return `
           <li class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
-            <span class="text-slate-800 font-medium truncate">${member}</span>
+            ${isMe
+              ? `<span class="text-slate-800 font-medium truncate">${member} (you)</span>`
+              : `<button type="button" data-challenge-member="${member}" class="text-left text-slate-800 hover:text-indigo-700 font-medium truncate hover:underline" title="Challenge ${member} to Chess">${member}</button>`}
             ${canKick ? `<button type="button" data-kick-member="${member}" class="text-[11px] font-semibold text-rose-700 hover:underline shrink-0">Kick</button>` : ""}
           </li>
         `;
       }).join("");
+
+      ul.querySelectorAll("[data-challenge-member]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const target = btn.getAttribute("data-challenge-member");
+          if (!state.activeRoom || !target || !window.SQUADCHAT_CLOUD?.enabled) return;
+          if (!consumeActionRateLimit("admin_action", MAX_ACTIONS_PER_MINUTE, "challenges")) return;
+          await window.SQUADCHAT_CLOUD.createChessChallenge(state.activeRoom.id, state.username, target, createInitialBoard());
+          showToast(`Challenged ${target} to chess!`, "success");
+        });
+      });
 
       ul.querySelectorAll("[data-kick-member]").forEach(btn => {
         btn.addEventListener("click", async () => {
@@ -932,6 +1217,16 @@
         return;
       }
       container.innerHTML = messages.map(m => {
+        const isChessResult = String(m.username || "") === "Chess";
+        if (isChessResult) {
+          return `
+            <div class="flex justify-center">
+              <div class="px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-800">
+                ${String(m.text || "").replace(/</g, "&lt;")}
+              </div>
+            </div>
+          `;
+        }
         const mine = String(m.username || "").toLowerCase() === state.username.toLowerCase();
         return `
           <div class="flex flex-col ${mine ? "items-end" : "items-start"}">
@@ -952,9 +1247,15 @@
       if (window.SQUADCHAT_CLOUD?.unsubscribeRoom) window.SQUADCHAT_CLOUD.unsubscribeRoom();
       state.activeRoom = null;
       state.messages = [];
+      state.chessMatches = [];
+      state.activeChessId = null;
+      state.selectedSquare = null;
       document.getElementById("chat-view")?.classList.add("hidden");
       document.getElementById("landing-view")?.classList.remove("hidden");
       document.getElementById("leave-room-btn")?.classList.add("hidden");
+      document.getElementById("chess-modal")?.classList.add("hidden");
+      document.getElementById("chess-challenge-banner")?.classList.add("hidden");
+      document.getElementById("typing-indicator")?.classList.add("hidden");
       renderJoinedRooms();
     }
 
@@ -1002,6 +1303,7 @@
       }
 
       renderMembers(room);
+      renderTypingIndicator(room);
 
       if (window.SQUADCHAT_CLOUD?.enabled) {
         window.SQUADCHAT_CLOUD.subscribeRoom(
@@ -1009,6 +1311,7 @@
           (updatedRoom) => {
             state.activeRoom = updatedRoom;
             renderMembers(updatedRoom);
+            renderTypingIndicator(updatedRoom);
             if (!isUserInRoom(updatedRoom)) {
               state.joinedRoomIds = state.joinedRoomIds.filter(id => id !== updatedRoom.id);
               saveJoinedRooms();
@@ -1021,6 +1324,12 @@
             renderMessages(msgs);
           }
         );
+        if (window.SQUADCHAT_CLOUD.subscribeChess) {
+          window.SQUADCHAT_CLOUD.subscribeChess(room.id, (matches) => {
+            state.chessMatches = matches;
+            renderChessUI();
+          });
+        }
       } else {
         renderMessages([]);
       }
@@ -1326,7 +1635,6 @@
       }
     }
 
-    // Join room by code (prompts for username only if the user doesn't have one yet)
     on("join-form", "submit", async (e) => {
       e.preventDefault();
       const codeInput = document.getElementById("room-code-input");
@@ -1363,10 +1671,56 @@
 
       if (window.SQUADCHAT_CLOUD?.enabled) {
         await window.SQUADCHAT_CLOUD.sendMessage(state.activeRoom.id, state.username, text);
+        window.SQUADCHAT_CLOUD.setTyping(state.activeRoom.id, state.username, false);
         state.lastSentAt = Date.now();
         state.lastSentText = text;
         input.value = "";
       }
+    });
+
+    // Throttled typing indicator (max 1 write every 2.5s)
+    on("message-input", "input", () => {
+      if (!state.activeRoom || !window.SQUADCHAT_CLOUD?.enabled) return;
+      const now = Date.now();
+      if (now - state.lastTypingSentAt > 2500) {
+        state.lastTypingSentAt = now;
+        window.SQUADCHAT_CLOUD.setTyping(state.activeRoom.id, state.username, true);
+      }
+      if (state.typingStopTimer) clearTimeout(state.typingStopTimer);
+      state.typingStopTimer = setTimeout(() => {
+        if (state.activeRoom && window.SQUADCHAT_CLOUD?.enabled) {
+          window.SQUADCHAT_CLOUD.setTyping(state.activeRoom.id, state.username, false);
+        }
+      }, 3500);
+    });
+
+    // Chess banner & modal controls
+    on("chess-accept-btn", "click", async () => {
+      const matchId = document.getElementById("chess-challenge-banner")?.dataset.matchId;
+      if (!matchId || !state.activeRoom) return;
+      state.activeChessId = matchId;
+      await window.SQUADCHAT_CLOUD.respondChessChallenge(state.activeRoom.id, matchId, true);
+      showToast("Chess match started!", "success");
+    });
+    on("chess-decline-btn", "click", async () => {
+      const matchId = document.getElementById("chess-challenge-banner")?.dataset.matchId;
+      if (!matchId || !state.activeRoom) return;
+      await window.SQUADCHAT_CLOUD.respondChessChallenge(state.activeRoom.id, matchId, false);
+      showToast("Challenge declined.", "info");
+    });
+    on("chess-close-btn", "click", () => {
+      document.getElementById("chess-modal")?.classList.add("hidden");
+    });
+    on("chess-forfeit-btn", "click", async () => {
+      const match = state.chessMatches.find(m => m.id === state.activeChessId && m.status === "active");
+      if (!match || !state.activeRoom) return;
+      const me = state.username.toLowerCase();
+      const loser = state.username;
+      const winner = String(match.white || "").toLowerCase() === me ? match.black : match.white;
+      await window.SQUADCHAT_CLOUD.forfeitChessMatch(state.activeRoom.id, match.id, winner, loser);
+      await window.SQUADCHAT_CLOUD.sendMessage(state.activeRoom.id, "Chess", `♟️ Match Result: ${winner} won by forfeit against ${loser} after ${match.moveCount || 0} moves.`);
+      state.activeChessId = null;
+      document.getElementById("chess-modal")?.classList.add("hidden");
     });
 
     on("admin-open-btn", "click", () => {
